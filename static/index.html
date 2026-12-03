@@ -1,0 +1,1435 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Ngtype</title>
+<link rel="icon" type="image/svg+xml" href="icona.svg">
+<link rel="stylesheet" href="font-dm.css">
+<style>
+/* ---- Ngtype: palette «Ardesia» ----
+   nero neutro per la struttura, un solo colore (crema, come la tessera dell'icona) per dire «guarda qui», niente vetro né sfumature.
+   Sopra il crema il testo è ardesia scura, mai bianco. */
+:root {
+  --bg: #141517; --panel: #1A1C1F; --panel-2: #23262A; --line: #26292E; --line-strong: #363A40;
+  --text: #E6E7E9; --muted: #8B9097; --title: #E6E7E9; --on-fill: #141517;
+  --accent: #E3D1AA; --accent-text: #141517; --accent-soft: rgba(227, 209, 170, .12);
+  --ok: #6CC59A; --warn: #E3D1AA; --danger: #E5787A; --focus: #E3D1AA;
+  --hi: #E3D1AA; --hi-bg: rgba(227, 209, 170, .12);
+  --mono: "DM Mono", ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --sans: "DM Sans", system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  color-scheme: dark;
+
+  /* ---- Ngtype: il foglio ---- */
+  --carta: #F6EFDF;
+  --carta-ombra: #E4D7BC;
+  --inchiostro: #24201B;
+  --font-foglio: "American Typewriter", "Courier New", Courier, monospace;
+  --corpo-foglio: 19px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; }
+body { background: var(--bg); color: var(--text); font-family: var(--sans); font-size: 15px; line-height: 1.5; }
+button, input, textarea, select { font: inherit; color: inherit; }
+:focus-visible { outline: 2px solid var(--focus); outline-offset: 2px; }
+.mono { font-family: var(--mono); }
+.muted { color: var(--muted); }
+.hidden { display: none !important; }
+
+/* ---- pulsanti ---- */
+.btn { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line-strong); background: var(--panel-2);
+  padding: .45rem .8rem; border-radius: 6px; cursor: pointer; font-family: var(--mono); font-size: .8rem; white-space: nowrap; }
+.btn:hover { border-color: var(--text); }
+.btn:disabled { opacity: .45; cursor: not-allowed; }
+.btn.primary { background: var(--accent); color: var(--accent-text); border-color: var(--accent); }
+.btn.danger { color: var(--danger); border-color: var(--danger); background: transparent; }
+.btn.small { padding: .2rem .5rem; font-size: .75rem; }
+.btn.icon { padding: .3rem .45rem; }
+.btn.cur { color: var(--hi); border-color: var(--hi); background: var(--hi-bg); }
+.btn.primary:hover { border-color: var(--title); }
+
+/* ---- struttura: rotaia di icone · pannello dei capitoli · banco con il foglio ---- */
+#app { height: 100%; display: grid; grid-template-columns: 52px auto minmax(0, 1fr); position: relative; z-index: 1; }
+.rotaia { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .75rem 0; border-right: 1px solid var(--line); background: var(--bg); transition: opacity .6s; z-index: 10; }
+.rotaia .logo { width: 28px; height: 28px; display: block; margin-bottom: .7rem; }
+.rotaia .sep { width: 20px; height: 1px; background: var(--line); margin: .35rem 0; }
+.rotaia .spazio { flex: 1; }
+.rb { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 8px; border: 0; background: transparent; color: var(--muted); cursor: pointer; position: relative; padding: 0; }
+.rb:hover { color: var(--text); background: var(--panel-2); }
+.rb.cur { color: var(--accent); background: var(--accent-soft); }
+.rb .ic { width: 20px; height: 20px; }
+.rb[data-tip]:hover::after, .rb[data-tip]:focus-visible::after { content: attr(data-tip); position: absolute; left: 44px; top: 50%; transform: translateY(-50%);
+  white-space: nowrap; background: var(--panel-2); border: 1px solid var(--line-strong); color: var(--text); font-family: var(--mono); font-size: .72rem;
+  padding: .25rem .55rem; border-radius: 6px; pointer-events: none; z-index: 40; }
+
+.pannello { width: 0; overflow: hidden; background: var(--panel); border-right: 1px solid transparent; transition: width .22s ease, border-color .22s; z-index: 9; min-height: 0; }
+body.pannello-aperto .pannello { width: 280px; border-right-color: var(--line); }
+.pannello-dentro { width: 280px; height: 100%; overflow: auto; }
+.col-head { position: sticky; top: 0; z-index: 2; background: var(--panel); padding: .9rem .9rem .5rem; display: flex; align-items: center; justify-content: space-between; gap: .5rem; }
+.col-head h2 { font-family: var(--mono); font-size: .7rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); font-weight: 500; margin: 0; }
+.col-head.sub { position: static; margin-top: .6rem; border-top: 1px solid var(--line); }
+
+.nav-list { list-style: none; margin: 0; padding: .2rem .5rem .8rem; }
+.nav-item { width: 100%; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 6px; padding: .45rem .6rem; cursor: pointer; display: flex; justify-content: space-between; align-items: center; gap: .5rem; }
+.nav-item:hover { background: rgba(255, 255, 255, .035); }
+.nav-item.active { background: var(--panel-2); border-color: var(--line-strong); color: var(--title); }
+.el-row { display: flex; align-items: center; gap: .3rem; padding: .1rem 0; }
+.el-row .nav-item { flex: 1; min-width: 0; display: block; }
+.el-title { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.el-sub { display: block; font-family: var(--mono); font-size: .7rem; color: var(--muted); }
+.move { display: flex; flex-direction: column; gap: 2px; opacity: 0; transition: opacity .15s; }
+.el-row:hover .move, .el-row:focus-within .move { opacity: 1; }
+.move .btn { padding: 0 .35rem; font-size: .7rem; line-height: 1.3; }
+.el-row.trascina { opacity: .4; }
+.el-row.sopra { box-shadow: inset 0 2px 0 var(--accent); }
+.libro-scelta { padding: 0 .9rem .3rem; }
+
+.banco { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
+.briciole { padding: .8rem 1.2rem .7rem; background: var(--bg); font-family: var(--mono); font-size: .72rem; color: var(--muted); min-height: 2.6rem;
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .6s; position: relative; z-index: 5; }
+.briciole b { font-weight: 400; color: var(--text); }
+
+/* ---- moduli ---- */
+.field { display: flex; flex-direction: column; gap: .25rem; margin-top: .8rem; }
+.field > label, .field > .lbl { font-size: .85rem; font-weight: 500; }
+.hint { font-size: .78rem; color: var(--muted); }
+input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo), select {
+  width: 100%; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px; padding: .5rem .6rem; }
+input[type=text]:not(.titolo-cap) { height: 2.5rem; line-height: 1.2; }
+select { padding: .35rem .5rem; font-family: var(--mono); font-size: .8rem; }
+.row { display: flex; gap: .6rem; align-items: center; flex-wrap: wrap; }
+.check-row { display: flex; gap: .6rem; align-items: flex-start; margin-top: .8rem; font-size: .9rem; cursor: pointer; }
+.check-row input { margin-top: .25rem; width: 18px; height: 18px; flex-shrink: 0; }
+input[type=checkbox], input[type=radio] { accent-color: var(--accent); }
+input[type=range] { accent-color: var(--accent); cursor: pointer; }
+.scelte { display: flex; gap: .4rem; flex-wrap: wrap; }
+.scelte label { display: inline-flex; align-items: center; gap: .4rem; border: 1px solid var(--line-strong); border-radius: 6px; padding: .35rem .6rem; cursor: pointer; font-size: .85rem; }
+.scelte label:has(input:checked) { border-color: var(--hi); background: var(--hi-bg); color: var(--hi); }
+.scelte input { position: absolute; opacity: 0; pointer-events: none; }
+.scelte label:has(input:focus-visible) { outline: 2px solid var(--focus); outline-offset: 2px; }
+.goccia { width: 14px; height: 14px; border-radius: 50%; display: inline-block; border: 1px solid rgba(255,255,255,.3); }
+.lista-cap { max-height: 32vh; overflow: auto; border: 1px solid var(--line); border-radius: 6px; padding: .2rem .6rem .5rem; margin-top: .4rem; }
+.lista-cap .check-row { margin-top: .4rem; }
+
+/* ---- pillola del conteggio ---- */
+.pillola { position: absolute; right: 1rem; bottom: 1rem; z-index: 6; transition: opacity .6s; }
+.pillola > button { display: flex; align-items: center; gap: .5rem; font-family: var(--mono); font-size: .72rem; color: var(--muted); font-variant-numeric: tabular-nums;
+  background: rgba(20, 21, 23, .88); border: 1px solid var(--line); border-radius: 999px; padding: .3rem .8rem; cursor: default; }
+.pillola > button b { font-weight: 500; color: var(--text); }
+.punto { width: 6px; height: 6px; border-radius: 50%; background: var(--ok); flex-shrink: 0; }
+.pillola.sporco .punto { background: var(--accent); }
+.pillola.errore .punto { background: var(--danger); }
+.dettagli { position: absolute; right: 0; bottom: calc(100% + 6px); min-width: 250px; background: var(--panel); border: 1px solid var(--line-strong); border-radius: 8px;
+  padding: .7rem .9rem; font-family: var(--mono); font-size: .72rem; color: var(--muted); display: none; font-variant-numeric: tabular-nums; }
+.pillola:hover .dettagli, .pillola:focus-within .dettagli { display: block; }
+.dettagli dl { display: grid; grid-template-columns: auto 1fr; gap: .25rem .9rem; margin: 0; }
+.dettagli dt { color: var(--muted); }
+.dettagli dd { margin: 0; text-align: right; color: var(--text); }
+.dettagli .stato { margin-top: .55rem; padding-top: .5rem; border-top: 1px solid var(--line); }
+
+/* ---- finestre e avvisi ---- */
+dialog { border: 1px solid var(--line-strong); border-radius: 10px; background: var(--panel); color: var(--text); padding: 1.3rem 1.4rem; max-width: min(560px, calc(100vw - 32px)); width: 100%; }
+dialog::backdrop { background: rgba(0,0,0,.65); }
+dialog h3 { margin: 0 0 .6rem; font-weight: 500; }
+.dlg-actions { display: flex; justify-content: flex-end; gap: .5rem; margin-top: 1.2rem; flex-wrap: wrap; }
+#toast { position: fixed; bottom: 2.6rem; left: 50%; transform: translateX(-50%); background: var(--accent); color: var(--accent-text); padding: .55rem 1rem; border-radius: 6px; font-size: .88rem; box-shadow: 0 6px 20px rgba(0,0,0,.2); opacity: 0; pointer-events: none; transition: opacity .2s; max-width: calc(100vw - 32px); z-index: 50; }
+#toast.show { opacity: 1; }
+#toast.err { background: var(--danger); color: var(--on-fill); }
+.ic { width: 18px; height: 18px; fill: currentColor; display: block; }
+kbd { font-family: var(--mono); font-size: .72rem; border: 1px solid var(--line-strong); border-radius: 4px; padding: 0 .3rem; }
+.tasti { display: grid; grid-template-columns: auto 1fr; gap: .35rem 1rem; font-size: .88rem; margin: 0; }
+.tasti dt { text-align: right; }
+.tasti dd { margin: 0; color: var(--muted); }
+
+/* ---- la scrivania e il foglio ---- */
+.scrivania { height: 100%; overflow: auto; position: relative; padding: 1rem 1.5rem 0; background: var(--bg); }
+.foglio { position: relative; max-width: 780px; margin: 0 auto; min-height: calc(100% - 2.4rem);
+  background-color: var(--carta);
+  /* grana della carta: rumore leggerissimo, senza immagini scaricate */
+  background-image:
+    url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='240' height='240'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .35 0 0 0 0 .25 0 0 0 0 .12 0 0 0 .09 0'/%3E%3C/filter%3E%3Crect width='240' height='240' filter='url(%23g)'/%3E%3C/svg%3E"),
+    radial-gradient(130% 90% at 50% 40%, transparent 60%, rgba(120, 90, 50, .10) 100%);
+  box-shadow: 0 1px 0 var(--carta-ombra), 0 24px 60px rgba(0,0,0,.55);
+  padding: 4.2rem clamp(1.6rem, 7vw, 5rem) 5rem; color: var(--inchiostro);
+  font-family: var(--font-foglio); font-size: var(--corpo-foglio); line-height: 1.75; }
+.foglio .rullo-spazio { height: 45vh; }
+.titolo-cap { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit;
+  font-size: 1.35em; text-align: center; padding: 0 0 .2em; margin: 0 0 1.6em; letter-spacing: .02em;
+  border-bottom: 1px dashed transparent; height: auto; }
+.titolo-cap:hover, .titolo-cap:focus { border-bottom-color: color-mix(in srgb, var(--inchiostro) 25%, transparent); outline: none; }
+.titolo-cap::placeholder, .testo::placeholder { color: color-mix(in srgb, var(--inchiostro) 38%, transparent); }
+.testo { display: block; width: 100%; border: 0; background: transparent; color: inherit; font: inherit; line-height: inherit;
+  resize: none; overflow: hidden; padding: 0; min-height: 60vh; outline: none; tab-size: 4;
+  caret-color: #C2621C;
+  /* l'inchiostro non è mai perfetto */
+  text-shadow: 0 0 .5px color-mix(in srgb, var(--inchiostro) 55%, transparent); }
+.testo::selection, .titolo-cap::selection { background: rgba(240, 161, 78, .35); }
+.foglio-vuoto { text-align: center; color: var(--muted); padding: 4rem 1rem; }
+
+/* inchiostri */
+body[data-inchiostro="blu"] { --inchiostro: #23356B; }
+body[data-inchiostro="seppia"] { --inchiostro: #5A3B22; }
+body[data-inchiostro="rosso"] { --inchiostro: #8A2A22; }
+
+/* colore del foglio: per la sera ci sono carte più scure, fino a quella notturna con l'inchiostro chiaro */
+body[data-carta="bianco"] { --carta: #FBFAF6; --carta-ombra: #E6E3DA; }
+body[data-carta="pergamena"] { --carta: #E9DCC0; --carta-ombra: #D3C29E; }
+body[data-carta="grigio"] { --carta: #D9D6CF; --carta-ombra: #C3BFB5; }
+body[data-carta="notte"] { --carta: #24262A; --carta-ombra: #1B1C1F; --inchiostro: #DAD5CB; }
+body[data-carta="notte"][data-inchiostro="blu"] { --inchiostro: #AEC0E8; }
+body[data-carta="notte"][data-inchiostro="seppia"] { --inchiostro: #D6BA92; }
+body[data-carta="notte"][data-inchiostro="rosso"] { --inchiostro: #E6A398; }
+
+/* lampada: stanza buia, una luce calda sul foglio */
+#buio { position: fixed; inset: 0; z-index: 0; pointer-events: none; opacity: 0; transition: opacity 1.2s ease;
+  background: radial-gradient(70% 80% at 60% 40%, rgba(255, 190, 110, .07), rgba(4, 5, 12, .72) 70%); }
+body.lampada #buio { opacity: 1; }
+body.lampada .foglio {
+  box-shadow: 0 0 0 1px rgba(255, 210, 150, .06), 0 0 120px rgba(255, 170, 80, .14), 0 18px 50px rgba(0,0,0,.6); }
+/* la luce nasce dalla testina: un alone e un cono caldo, il resto del foglio nella penombra */
+.luce { position: absolute; inset: 0; pointer-events: none; z-index: 3; opacity: 0; transition: opacity 1.2s ease; overflow: hidden; }
+body.lampada .luce { opacity: 1; }
+.luce::before { content: ""; position: absolute; inset: 0; background: rgba(16, 9, 3, .66);
+  -webkit-mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), transparent 0, transparent 40px, rgba(0,0,0,.55) 170px, #000 430px);
+          mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), transparent 0, transparent 40px, rgba(0,0,0,.55) 170px, #000 430px); }
+.luce::after { content: ""; position: absolute; inset: 0; mix-blend-mode: screen;
+  background:
+    radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), rgba(255, 196, 120, .30) 0, rgba(255, 180, 100, .10) 60px, transparent 150px),
+    conic-gradient(from -32deg at var(--lx, 50%) var(--ly, 30%), rgba(255, 190, 110, .26) 0deg, rgba(255, 190, 110, .16) 32deg, rgba(255, 190, 110, .26) 64deg, transparent 64deg);
+  -webkit-mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), #000 0, rgba(0,0,0,.6) 160px, transparent 520px);
+          mask-image: radial-gradient(circle at var(--lx, 50%) var(--ly, 30%), #000 0, rgba(0,0,0,.6) 160px, transparent 520px); }
+
+/* la testina: sostituisce il cursore di sistema mentre scrivi */
+.testina { position: absolute; left: 0; top: 0; z-index: 4; pointer-events: none; display: none;
+  width: 2px; height: var(--th, 1.2em); background: #C2621C; border-radius: 1px;
+  transform: translate(var(--tx, 0), var(--ty, 0)); transition: transform .07s ease-out;
+  box-shadow: 0 0 6px rgba(240, 140, 60, .55); animation: lampeggia 1.1s steps(1) infinite; }
+.testina::after { content: ""; position: absolute; left: 50%; top: calc(100% + 3px); width: 11px; height: 6px; margin-left: -5.5px;
+  background: #C2621C; clip-path: polygon(50% 0, 100% 100%, 0 100%); opacity: .8; }
+body.lampada .testina { background: #F0A14E; box-shadow: 0 0 10px rgba(255, 170, 80, .9), 0 0 22px rgba(255, 150, 60, .5); }
+body.lampada .testina::after { background: #F0A14E; }
+body.scrive .testina { animation: none; }
+.foglio.cursore-mio .testina { display: block; }
+.foglio.cursore-mio .testo { caret-color: transparent; }
+@keyframes lampeggia { 50% { opacity: .2; } }
+
+/* la lettera battuta: copre per un attimo quella vera, poi si posa */
+.battuta { position: absolute; z-index: 2; pointer-events: none; background: var(--carta); color: var(--inchiostro);
+  font: inherit; line-height: inherit; white-space: pre; text-align: left; overflow: visible; }
+.battuta span { display: inline-block; transform-origin: 50% 80%; animation: battuta .2s cubic-bezier(.2, .9, .3, 1.2) both; text-shadow: 0 0 .5px color-mix(in srgb, var(--inchiostro) 55%, transparent); }
+@keyframes battuta {
+  0%   { transform: translateY(-.5em) scale(1.6); opacity: 0; filter: blur(1.2px); }
+  55%  { transform: translateY(0) scale(.92); opacity: 1; filter: blur(0); text-shadow: 0 0 1px currentColor, 0 0 1.5px currentColor; }
+  100% { transform: none; opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .testina { transition: none; animation: none; } .luce { transition: none; } }
+body.lampada .rotaia, body.lampada .pannello, body.lampada .pillola, body.lampada .briciole { opacity: .5; }
+body.lampada .rotaia:hover, body.lampada .pannello:hover, body.lampada .pillola:hover { opacity: 1; }
+
+/* concentrazione: solo il foglio; avvicinando il mouse al bordo sinistro torna la rotaia */
+body.concentrazione #app { grid-template-columns: 52px 0 minmax(0, 1fr); }
+body.concentrazione .pannello { width: 0; border-right-color: transparent; }
+body.concentrazione .rotaia, body.concentrazione .pillola, body.concentrazione .briciole { opacity: 0; }
+body.concentrazione .rotaia { border-right-color: transparent; }
+body.concentrazione.muovi .rotaia, body.concentrazione .rotaia:hover, body.concentrazione .pillola:hover, body.concentrazione.muovi .pillola { opacity: 1; }
+
+/* ---- schermi stretti: il pannello si apre sopra il foglio ---- */
+@media (max-width: 900px) {
+  .pannello { position: absolute; left: 52px; top: 0; bottom: 0; z-index: 30; }
+  #app { grid-template-columns: 52px 0 minmax(0, 1fr); }
+  .scrivania { padding: .6rem .6rem 0; }
+  .foglio { padding: 2.4rem 1.3rem 3rem; }
+  .move { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { #toast, #buio, .rotaia, .pillola, .briciole, .pannello { transition: none; } }
+
+/* ---- superfici piatte (Ardesia) ---- */
+html, body { background: var(--bg); }
+dialog { background: var(--panel); border-color: var(--line-strong); }
+dialog::backdrop { background: rgba(0, 0, 0, .6); }
+input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo), select { background: var(--bg); border-color: var(--line-strong); }
+.btn { background: var(--panel-2); border-color: var(--line-strong); }
+.btn.primary { background: var(--accent); border-color: var(--accent); }
+
+/* ---- stampa / PDF: carta bianca, inchiostro nero, stesso carattere del foglio ---- */
+#stampa { display: none; }
+@media print {
+  html, body { background: #fff !important; height: auto; }
+  body > *:not(#stampa) { display: none !important; }
+  #stampa { display: block; color: #000; font-family: var(--font-foglio); font-size: var(--corpo-stampa, 12pt); line-height: 1.6; }
+  #stampa .frontespizio { height: 80vh; display: flex; flex-direction: column; justify-content: center; text-align: center; break-after: page; }
+  #stampa .frontespizio h1 { font-weight: normal; font-size: 2.2em; margin: 0 0 .6em; }
+  #stampa .frontespizio p { margin: 0; font-size: 1.15em; }
+  #stampa section + section { margin-top: 3em; }
+  #stampa.salto section + section { break-before: page; margin-top: 0; }
+  #stampa h2 { font-weight: normal; font-size: 1.4em; text-align: center; margin: 1.5em 0 1.6em; break-after: avoid; }
+  #stampa .corpo { white-space: pre-wrap; overflow-wrap: break-word; tab-size: 4; orphans: 3; widows: 3; }
+}
+</style>
+<style id="paginaStampa">@page { size: A4; margin: 22mm 20mm; }</style>
+</head>
+<body data-inchiostro="nero" data-carta="crema">
+<div id="buio" aria-hidden="true"></div>
+<div id="app">
+  <nav class="rotaia" aria-label="Comandi">
+    <img class="logo" src="icona.svg" alt="Ngtype">
+    <button class="rb" type="button" id="bCapitoli" data-ic="capitoli" data-tip="Capitoli  ⌘⇧C" aria-label="Capitoli" aria-pressed="false"></button>
+    <div class="sep"></div>
+    <button class="rb" type="button" id="bLampada" data-ic="lampada" data-tip="Lampada  ⌘L" aria-label="Lampada" aria-pressed="false"></button>
+    <button class="rb" type="button" id="bSuoni" data-ic="suono" data-tip="Suoni  ⌘⇧K" aria-label="Suoni della macchina" aria-pressed="false"></button>
+    <button class="rb" type="button" id="bConcentrazione" data-ic="concentra" data-tip="Solo il foglio  ⌘⇧F" aria-label="Solo il foglio" aria-pressed="false"></button>
+    <div class="spazio"></div>
+    <button class="rb" type="button" id="bPdf" data-ic="pdf" data-tip="Esporta PDF  ⌘P" aria-label="Esporta PDF"></button>
+    <button class="rb" type="button" id="bImpostazioni" data-ic="impostazioni" data-tip="Impostazioni" aria-label="Impostazioni"></button>
+  </nav>
+  <aside class="pannello" id="pannello" aria-label="Libri e capitoli">
+    <div class="pannello-dentro">
+      <div class="col-head"><h2>Libro</h2>
+        <span class="row" style="gap:.3rem">
+          <button class="btn small" type="button" id="bRinomina" title="Titolo e autore del libro">Modifica</button>
+          <button class="btn small" type="button" id="bNuovoLibro" title="Nuovo libro o quaderno">+ Nuovo</button>
+        </span>
+      </div>
+      <div class="libro-scelta"><select id="selLibro" aria-label="Libro"></select></div>
+      <div class="col-head sub"><h2>Capitoli</h2><button class="btn small" type="button" id="bNuovoCap" title="Nuovo capitolo dopo quello aperto (⌘⇧N)">+ Capitolo</button></div>
+      <ul class="nav-list" id="listaCap"></ul>
+    </div>
+  </aside>
+  <main class="banco">
+    <div class="briciole" id="briciole"></div>
+    <div class="scrivania" id="scrivania">
+      <div class="foglio" id="foglio">
+        <input class="titolo-cap" id="titoloCap" type="text" placeholder="Titolo del capitolo" aria-label="Titolo del capitolo" autocomplete="off" spellcheck="true">
+        <textarea class="testo" id="testo" placeholder="Comincia a scrivere…" aria-label="Testo del capitolo" spellcheck="true"></textarea>
+        <div class="rullo-spazio" id="rulloSpazio"></div>
+        <div class="testina" id="testina" aria-hidden="true"></div>
+        <div class="luce" id="luce" aria-hidden="true"></div>
+      </div>
+    </div>
+    <div class="pillola" id="pillola">
+      <button type="button" aria-describedby="dettagli"><span class="punto" aria-hidden="true"></span><span id="pillolaTesto">—</span></button>
+      <div class="dettagli" id="dettagli" role="tooltip"><dl id="dettagliLista"></dl><div class="stato" id="statoSalva">Apertura…</div></div>
+    </div>
+  </main>
+</div>
+
+<div id="stampa" aria-hidden="true"></div>
+
+<dialog id="dlgMsg"><h3 id="msgTitle"></h3><div id="msgBody"></div><div class="dlg-actions" id="msgActions"></div></dialog>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<script>
+'use strict';
+// ------------------------------------------------------------------ utilità (StileNg 7.1)
+const $ = (sel, root = document) => root.querySelector(sel);
+const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
+function h(tag, props = {}, ...kids) {
+  const el = document.createElement(tag);
+  for (const [k, v] of Object.entries(props || {})) {
+    if (v === undefined || v === null || v === false) continue;
+    if (k === 'class') el.className = v;
+    else if (k === 'text') el.textContent = v;
+    else if (k.startsWith('on')) el.addEventListener(k.slice(2), v);
+    else if (k === 'value') el.value = v;
+    else if (k === 'checked') el.checked = !!v;
+    else el.setAttribute(k, v === true ? '' : v);
+  }
+  for (const kid of kids.flat()) {
+    if (kid === null || kid === undefined || kid === false) continue;
+    el.append(kid instanceof Node ? kid : document.createTextNode(String(kid)));
+  }
+  return el;
+}
+function toast(msg, err = false) {
+  const t = $('#toast');
+  t.textContent = msg;
+  t.className = 'show' + (err ? ' err' : '');
+  clearTimeout(toast._t);
+  toast._t = setTimeout(() => { t.className = ''; }, err ? 6000 : Math.max(2400, msg.length * 60));
+}
+function status(msg, tipo = 'ok') {
+  $('#statoSalva').textContent = msg;
+  const p = $('#pillola');
+  p.classList.toggle('sporco', tipo === 'sporco');
+  p.classList.toggle('errore', tipo === 'errore');
+}
+function dialogo(titolo, corpo, bottoni = [{ label: 'OK', value: true, primary: true }]) {
+  return new Promise(resolve => {
+    const dlg = $('#dlgMsg');
+    $('#msgTitle').textContent = titolo;
+    $('#msgBody').replaceChildren(typeof corpo === 'string' ? h('p', { text: corpo }) : corpo);
+    $('#msgActions').replaceChildren(...bottoni.map(b => h('button', {
+      class: 'btn' + (b.primary ? ' primary' : '') + (b.danger ? ' danger' : ''), text: b.label, type: 'button',
+      onclick: () => { dlg.close('x'); resolve(b.value); },
+    })));
+    dialogo.scegli = v => { dlg.close('x'); resolve(v); };
+    dlg.addEventListener('close', () => { const a = document.activeElement; if (S.cap && (!a || !a.matches('input, textarea, select'))) elTesto.focus({ preventScroll: true }); }, { once: true });
+    dlg.onclose = () => { if (!dlg.open) resolve(dlg.returnValue === '' ? (bottoni.find(b => b.cancel) || {}).value : undefined); };
+    dlg.returnValue = '';
+    dlg.showModal();
+  });
+}
+const conferma = (titolo, testo, si = 'Sì', no = 'Annulla', danger = false) =>
+  dialogo(titolo, testo, [{ label: no, value: false, cancel: true }, { label: si, value: true, primary: !danger, danger }]);
+
+const NS = 'http://www.w3.org/2000/svg';
+const ICONE = {
+  suono: 'M3 9v6h4l5 5V4L7 9H3zm13.5 3c0-1.77-1.02-3.29-2.5-4.03v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z',
+  muto: 'M16.5 12c0-1.77-1.02-3.29-2.5-4.03v2.21l2.45 2.45c.03-.2.05-.41.05-.63zm2.5 0c0 .94-.2 1.82-.54 2.64l1.51 1.51C20.63 14.91 21 13.5 21 12c0-4.28-2.99-7.86-7-8.77v2.06c2.89.86 5 3.54 5 6.71zM4.27 3L3 4.27 7.73 9H3v6h4l5 5v-6.73l4.25 4.25c-.67.52-1.42.93-2.25 1.18v2.06c1.38-.31 2.63-.95 3.69-1.81L19.73 21 21 19.73l-9-9L4.27 3zM12 4L9.91 6.09 12 8.18V4z',
+  lampada: 'M9 21c0 .55.45 1 1 1h4c.55 0 1-.45 1-1v-1H9v1zm3-19C8.14 2 5 5.14 5 9c0 2.38 1.19 4.47 3 5.74V17c0 .55.45 1 1 1h6c.55 0 1-.45 1-1v-2.26c1.81-1.27 3-3.36 3-5.74 0-3.86-3.14-7-7-7z',
+  concentra: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
+  capitoli: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',
+  pdf: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+  impostazioni: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
+};
+function icona(n) {
+  const s = document.createElementNS(NS, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24'); s.setAttribute('aria-hidden', 'true'); s.setAttribute('class', 'ic');
+  const p = document.createElementNS(NS, 'path'); p.setAttribute('d', ICONE[n]); s.append(p);
+  return s;
+}
+$$('[data-ic]').forEach(el => el.replaceChildren(icona(el.dataset.ic)));
+
+const numero = n => n.toLocaleString('it-IT');
+const contaParole = t => (t.match(/\S+/g) || []).length;
+const ora = () => new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+
+// ------------------------------------------------------------------ dialogo con il motore
+// Due modi: con il motore Python (Ngtype.app o «python3 server.py») i dati vanno nel database SQLite;
+// aperta da sola (doppio clic sul file o GitHub Pages) Ngtype è «portatile» e salva nel browser.
+const MODO = { portatile: false };
+async function api(metodo, percorso, corpo) {
+  if (MODO.portatile) return Locale.api(metodo, percorso.split('/').filter(Boolean), corpo ? JSON.parse(JSON.stringify(corpo)) : {});
+  const r = await fetch('/api/' + percorso, {
+    method: metodo,
+    headers: { 'X-Ngtype': '1', ...(corpo ? { 'Content-Type': 'application/json' } : {}) },
+    body: corpo ? JSON.stringify(corpo) : undefined,
+  });
+  let dati = null;
+  try { dati = await r.json(); } catch { /* vuoto */ }
+  if (!r.ok) throw new Error((dati && dati.errore) || `Errore ${r.status}`);
+  return dati;
+}
+async function cercaMotore() {
+  if (!/^https?:$/.test(location.protocol)) return false;
+  try {
+    const r = await fetch('/api/ping', { headers: { 'X-Ngtype': '1' } });
+    const j = await r.json();
+    return r.ok && j && j.app === 'ngtype';
+  } catch { return false; }
+}
+
+// ------------------------------------------------------------------ versione portatile: i dati nel browser
+const IMP_BASE = { font: 'typewriter', dimensione: '19', inchiostro: 'nero', carta: 'crema', suoni: '1', volume: '60',
+  lampada: '0', scorrimento: '1', pannello: '1', libro: '', capitolo: '' };
+const Locale = {
+  dati: null, coda: Promise.resolve(),
+  adesso: () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); },   // ora locale, come l'app
+  deposito: 'browser',     // 'browser' (IndexedDB + localStorage) oppure 'cartella' (database/ngtype.db, come l'app)
+  cartella: null, cartellaDb: null, ultimaModifica: 0, backupFatto: false,
+  idb() {
+    return new Promise((ok, ko) => {
+      if (!window.indexedDB) return ko(new Error('IndexedDB non disponibile'));
+      const r = indexedDB.open('ngtype', 2);
+      r.onupgradeneeded = () => {
+        if (!r.result.objectStoreNames.contains('dati')) r.result.createObjectStore('dati');
+        if (!r.result.objectStoreNames.contains('maniglie')) r.result.createObjectStore('maniglie');
+      };
+      r.onsuccess = () => ok(r.result);
+      r.onerror = () => ko(r.error);
+    });
+  },
+  async idbLeggi(store, chiave) {
+    const db = await this.idb();
+    return new Promise((ok, ko) => { const q = db.transaction(store).objectStore(store).get(chiave); q.onsuccess = () => ok(q.result || null); q.onerror = () => ko(q.error); });
+  },
+  async idbScrivi(store, chiave, valore) {
+    const db = await this.idb();
+    return new Promise((ok, ko) => { const tx = db.transaction(store, 'readwrite'); tx.objectStore(store).put(valore, chiave); tx.oncomplete = ok; tx.onerror = () => ko(tx.error); });
+  },
+  datiIniziali() {
+    const t = this.adesso();
+    return { seq: 2, libri: [{ id: 1, titolo: 'Quaderno delle idee', autore: '', ordine: 0, creato: t, modificato: t }],
+      capitoli: [{ id: 2, libro_id: 1, ordine: 0, titolo: 'Prima idea', testo: '', creato: t, modificato: t }], impostazioni: {} };
+  },
+  async datiDelBrowser() {
+    let daIdb = null, daLs = null;
+    try { daIdb = await this.idbLeggi('dati', 'tutto'); } catch { /* si usa la copia in localStorage */ }
+    try { daLs = JSON.parse(localStorage.getItem('ngtype') || 'null'); } catch { /* vuoto */ }
+    // vince la copia salvata per ultima
+    return [daIdb, daLs].filter(Boolean).sort((a, b) => (b.salvato || '').localeCompare(a.salvato || ''))[0] || null;
+  },
+  puoCartella() { return typeof window.showDirectoryPicker === 'function' && typeof window.initSqlJs === 'function' && typeof SQL_WASM_B64 === 'string'; },
+
+  async apri() {
+    if (this.puoCartella()) {
+      let h = null;
+      try { h = await this.idbLeggi('maniglie', 'cartella'); } catch { /* nessuna cartella ricordata */ }
+      if (h) {
+        let perm = await h.queryPermission({ mode: 'readwrite' });
+        if (perm !== 'granted') {
+          const r = await dialogo('Riapri la cartella di Ngtype',
+            `I tuoi testi sono in «${h.name}/database/ngtype.db». Il browser chiede di nuovo il permesso di usarla.`,
+            [{ label: 'Solo nel browser', value: 'browser', cancel: true }, { label: 'Un\'altra cartella…', value: 'altra' }, { label: 'Consenti', value: 'ok', primary: true }]);
+          if (r === 'ok') perm = await h.requestPermission({ mode: 'readwrite' }).catch(() => 'denied');
+          else if (r === 'altra') { if (await this.scegliCartella()) return; }
+        }
+        if (perm === 'granted') { await this.apriCartella(h); return; }
+      } else if (localStorage.getItem('ngtype-deposito') !== 'browser') {
+        const r = await dialogo('Dove salvo i tuoi testi?', h('div', {},
+          h('p', { text: 'Scegli una cartella: Ngtype ci scrive database/ngtype.db, lo stesso database dell\'app per Mac. Se scegli la cartella di Ngtype, app e versione portatile condividono gli stessi testi.' }),
+          h('p', { class: 'hint', text: 'Oppure salva solo in questo browser. Puoi cambiare idea dalle impostazioni.' })),
+          [{ label: 'Solo nel browser', value: 'browser', cancel: true }, { label: 'Scegli la cartella…', value: 'cartella', primary: true }]);
+        if (r === 'cartella' && await this.scegliCartella()) return;
+        localStorage.setItem('ngtype-deposito', 'browser');
+      }
+    }
+    this.deposito = 'browser';
+    this.dati = await this.datiDelBrowser();
+    if (!this.dati) { this.dati = this.datiIniziali(); await this.scrivi(); }
+    if (navigator.storage && navigator.storage.persist) navigator.storage.persist().catch(() => {});
+  },
+
+  /** Chiede la cartella e la apre. Restituisce false se l'hai annullato. */
+  async scegliCartella() {
+    let h;
+    try { h = await window.showDirectoryPicker({ id: 'ngtype', mode: 'readwrite' }); }
+    catch (e) { if (e.name !== 'AbortError') toast('Cartella non utilizzabile: ' + e.message, true); return false; }
+    try { await this.idbScrivi('maniglie', 'cartella', h); } catch { /* il browser non la ricorda: si sceglierà di nuovo */ }
+    localStorage.removeItem('ngtype-deposito');
+    await this.apriCartella(h);
+    return true;
+  },
+
+  async apriCartella(h) {
+    this.SQL = this.SQL || await initSqlJs({ wasmBinary: Uint8Array.from(atob(SQL_WASM_B64), c => c.charCodeAt(0)) });
+    this.cartella = h;
+    this.cartellaDb = await h.getDirectoryHandle('database', { create: true });
+    this.deposito = 'cartella';
+    let file = null;
+    try { file = await (await this.cartellaDb.getFileHandle('ngtype.db')).getFile(); } catch { /* non c'è ancora */ }
+    if (file) {
+      this.dati = this.leggiDb(new Uint8Array(await file.arrayBuffer()));
+      this.ultimaModifica = file.lastModified;
+      // se l'ultima volta la pagina si è chiusa prima di scrivere, la copia di emergenza è più recente
+      try {
+        const sp = JSON.parse(localStorage.getItem('ngtype-specchio') || 'null');
+        if (sp && sp.cartella === h.name && (sp.dati.salvato || '') > (this.dati.salvato || '')) { this.dati = sp.dati; await this.scrivi(); }
+      } catch { /* nessuna copia */ }
+    } else {
+      // primo uso della cartella: ci porto quello che hai già scritto nel browser
+      this.dati = (await this.datiDelBrowser()) || this.datiIniziali();
+      await this.scrivi();
+    }
+    localStorage.removeItem('ngtype-specchio');
+  },
+
+  leggiDb(bytes) {
+    const db = new this.SQL.Database(bytes);
+    const righe = sql => { const r = db.exec(sql)[0]; return r ? r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))) : []; };
+    const libri = righe('SELECT id, titolo, autore, ordine, creato, modificato FROM libri');
+    const capitoli = righe('SELECT id, libro_id, ordine, titolo, testo, creato, modificato FROM capitoli');
+    const impostazioni = {};
+    let salvato = '';
+    try { for (const r of righe('SELECT chiave, valore FROM impostazioni')) { if (r.chiave === '_salvato') salvato = r.valore; else impostazioni[r.chiave] = r.valore; } } catch { /* tabella assente */ }
+    db.close();
+    for (const c of capitoli) { c.testo = c.testo || ''; c.titolo = c.titolo || ''; }
+    for (const l of libri) { l.titolo = l.titolo || ''; l.autore = l.autore || ''; }
+    const seq = Math.max(0, ...libri.map(l => l.id), ...capitoli.map(c => c.id));
+    const dati = { seq, libri, capitoli, impostazioni, salvato };
+    if (!libri.length) { const d = this.datiIniziali(); d.seq = seq + 2; d.libri[0].id = seq + 1; d.capitoli[0].id = seq + 2; d.capitoli[0].libro_id = seq + 1; Object.assign(dati, { seq: d.seq, libri: d.libri, capitoli: d.capitoli }); }
+    return dati;
+  },
+
+  /** Lo stesso schema di server.py: il file si apre indifferentemente con l'app o con la versione portatile. */
+  creaDb() {
+    const db = new this.SQL.Database();
+    db.run(`PRAGMA foreign_keys = ON;
+      CREATE TABLE libri (id INTEGER PRIMARY KEY AUTOINCREMENT, titolo TEXT NOT NULL DEFAULT '', autore TEXT NOT NULL DEFAULT '', ordine INTEGER NOT NULL DEFAULT 0, creato TEXT, modificato TEXT);
+      CREATE TABLE capitoli (id INTEGER PRIMARY KEY AUTOINCREMENT, libro_id INTEGER NOT NULL REFERENCES libri(id) ON DELETE CASCADE, ordine INTEGER NOT NULL DEFAULT 0, titolo TEXT NOT NULL DEFAULT '', testo TEXT NOT NULL DEFAULT '', creato TEXT, modificato TEXT);
+      CREATE INDEX capitoli_libro ON capitoli(libro_id, ordine);
+      CREATE TABLE impostazioni (chiave TEXT PRIMARY KEY, valore TEXT);`);
+    db.run('BEGIN');
+    const sl = db.prepare('INSERT INTO libri VALUES (?, ?, ?, ?, ?, ?)');
+    for (const l of this.dati.libri) sl.run([l.id, l.titolo, l.autore, l.ordine, l.creato, l.modificato]);
+    sl.free();
+    const sc = db.prepare('INSERT INTO capitoli VALUES (?, ?, ?, ?, ?, ?, ?)');
+    for (const c of this.dati.capitoli) sc.run([c.id, c.libro_id, c.ordine, c.titolo, c.testo, c.creato, c.modificato]);
+    sc.free();
+    const si = db.prepare('INSERT INTO impostazioni VALUES (?, ?)');
+    for (const [k, v] of Object.entries(this.dati.impostazioni)) si.run([k, String(v)]);
+    si.run(['_salvato', this.dati.salvato]);
+    si.free();
+    db.run('COMMIT');
+    const bytes = db.export();
+    db.close();
+    return bytes;
+  },
+
+  async scriviFile(dir, nome, bytes) {
+    const fh = await dir.getFileHandle(nome, { create: true });
+    const w = await fh.createWritable();
+    await w.write(bytes);
+    await w.close();
+    return fh;
+  },
+
+  /** Una copia al giorno in database/backup, come fa l'app (si tengono le ultime 20). */
+  async backupGiornaliero() {
+    if (this.backupFatto) return;
+    this.backupFatto = true;
+    let file;
+    try { file = await (await this.cartellaDb.getFileHandle('ngtype.db')).getFile(); } catch { return; }
+    const dir = await this.cartellaDb.getDirectoryHandle('backup', { create: true });
+    const nomi = [];
+    for await (const [n] of dir.entries()) if (/^ngtype_.*\.db$/.test(n)) nomi.push(n);
+    const d = new Date(), z = n => String(n).padStart(2, '0');
+    const oggi = `${d.getFullYear()}-${z(d.getMonth() + 1)}-${z(d.getDate())}`;
+    if (nomi.some(n => n.startsWith('ngtype_' + oggi))) return;
+    const nome = `ngtype_${oggi}_${z(d.getHours())}-${z(d.getMinutes())}-${z(d.getSeconds())}.db`;
+    await this.scriviFile(dir, nome, new Uint8Array(await file.arrayBuffer()));
+    nomi.push(nome); nomi.sort();
+    for (const vecchia of nomi.slice(0, -20)) await dir.removeEntry(vecchia).catch(() => {});
+  },
+
+  scriviSubito() {
+    this.dati.salvato = new Date().toISOString();
+    if (this.deposito === 'cartella') {
+      // copia di emergenza: serve solo se la pagina si chiude prima che il file sia scritto
+      try { localStorage.setItem('ngtype-specchio', JSON.stringify({ cartella: this.cartella.name, dati: this.dati })); } catch { /* troppo grande */ }
+      return null;
+    }
+    const json = JSON.stringify(this.dati);
+    try { if (json.length < 4500000) localStorage.setItem('ngtype', json); else localStorage.removeItem('ngtype'); } catch { /* pieno: resta IndexedDB */ }
+    return json;
+  },
+
+  scrivi() {
+    this.coda = this.coda.catch(() => {}).then(async () => {
+      if (this.deposito === 'cartella') {
+        this.dati.salvato = new Date().toISOString();
+        let fh = null;
+        try { fh = await this.cartellaDb.getFileHandle('ngtype.db'); } catch { /* lo creo */ }
+        if (fh && this.ultimaModifica) {
+          const f = await fh.getFile();
+          if (f.lastModified > this.ultimaModifica + 1500) {
+            throw new Error('ngtype.db è stato cambiato da un\'altra parte (forse Ngtype per Mac è aperta). Ricarica la pagina per non sovrascriverlo.');
+          }
+        }
+        await this.backupGiornaliero();
+        fh = await this.scriviFile(this.cartellaDb, 'ngtype.db', this.creaDb());
+        this.ultimaModifica = (await fh.getFile()).lastModified;
+        localStorage.removeItem('ngtype-specchio');
+        return;
+      }
+      const json = this.scriviSubito();
+      try {
+        await this.idbScrivi('dati', 'tutto', JSON.parse(json));
+      } catch (e) {
+        if (!localStorage.getItem('ngtype')) throw new Error('il browser non permette di salvare (' + e.message + ')');
+      }
+    });
+    return this.coda;
+  },
+  descrizione() {
+    return this.deposito === 'cartella' ? `${this.cartella.name}/database/ngtype.db` : 'questo browser';
+  },
+  nuovoId() { return ++this.dati.seq; },
+  libro(id) { const l = this.dati.libri.find(x => x.id === id); if (!l) throw new Error('Libro non trovato'); return l; },
+  capitolo(id) { const c = this.dati.capitoli.find(x => x.id === id); if (!c) throw new Error('Capitolo non trovato'); return c; },
+  capitoliDi(lid) { return this.dati.capitoli.filter(c => c.libro_id === lid).sort((a, b) => a.ordine - b.ordine || a.id - b.id); },
+  elenco(lid, conTesto) {
+    return this.capitoliDi(lid).map(c => {
+      const r = { ...c, caratteri: c.testo.length, parole: contaParole(c.testo) };
+      if (!conTesto) delete r.testo;
+      return r;
+    });
+  },
+  nuovoCapitolo(lid, titolo, dopo) {
+    const l = this.libro(lid), t = this.adesso();
+    const caps = this.capitoliDi(lid);
+    const pos = caps.findIndex(c => c.id === dopo);
+    const c = { id: this.nuovoId(), libro_id: lid, ordine: 0, titolo: titolo || `Capitolo ${caps.length + 1}`, testo: '', creato: t, modificato: t };
+    caps.splice(pos >= 0 ? pos + 1 : caps.length, 0, c);
+    caps.forEach((x, i) => { x.ordine = i; });
+    this.dati.capitoli.push(c);
+    l.modificato = t;
+    return c;
+  },
+  nuovoLibro(titolo, autore) {
+    const t = this.adesso();
+    const l = { id: this.nuovoId(), titolo: titolo || 'Nuovo libro', autore: autore || '', ordine: this.dati.libri.length, creato: t, modificato: t };
+    this.dati.libri.push(l);
+    return l;
+  },
+  async api(metodo, p, corpo) {
+    const id = p[1] !== undefined ? parseInt(p[1], 10) : NaN;
+    const k = `${metodo} ${p[0]}${p.length > 1 ? '/:id' : ''}${p[2] ? '/' + p[2] : ''}`;
+    let risposta, cambia = true;
+    switch (k) {
+      case 'GET ping': return { app: 'ngtype', db: this.descrizione() };
+      case 'GET impostazioni': return { ...IMP_BASE, ...this.dati.impostazioni };
+      case 'PUT impostazioni':
+        for (const [c, v] of Object.entries(corpo)) if (c in IMP_BASE) this.dati.impostazioni[c] = String(v).slice(0, 200);
+        risposta = { ok: true }; break;
+      case 'GET libri':
+        return this.dati.libri.slice().sort((a, b) => a.ordine - b.ordine || a.id - b.id).map(l => {
+          const caps = this.capitoliDi(l.id);
+          return { ...l, capitoli: caps.length, caratteri: caps.reduce((s, c) => s + c.testo.length, 0) };
+        });
+      case 'POST libri': {
+        const l = this.nuovoLibro((corpo.titolo || '').trim(), (corpo.autore || '').trim());
+        this.nuovoCapitolo(l.id, 'Capitolo 1');
+        risposta = { ...l }; break;
+      }
+      case 'GET libri/:id': return { ...this.libro(id) };
+      case 'PUT libri/:id': {
+        const l = this.libro(id);
+        if (typeof corpo.titolo === 'string') l.titolo = corpo.titolo.trim();
+        if (typeof corpo.autore === 'string') l.autore = corpo.autore.trim();
+        l.modificato = this.adesso();
+        risposta = { ...l }; break;
+      }
+      case 'DELETE libri/:id':
+        this.libro(id);
+        this.dati.libri = this.dati.libri.filter(l => l.id !== id);
+        this.dati.capitoli = this.dati.capitoli.filter(c => c.libro_id !== id);
+        risposta = { ok: true }; break;
+      case 'GET libri/:id/capitoli': this.libro(id); return this.elenco(id, false);
+      case 'POST libri/:id/capitoli': risposta = { ...this.nuovoCapitolo(id, (corpo.titolo || '').trim(), corpo.dopo) }; break;
+      case 'GET libri/:id/completo': return { ...this.libro(id), capitoli: this.elenco(id, true) };
+      case 'PUT libri/:id/ordine': {
+        const caps = this.capitoliDi(id), ids = corpo.ids || [];
+        if (ids.length !== caps.length || !caps.every(c => ids.includes(c.id))) throw new Error('Ordine non valido');
+        ids.forEach((cid, i) => { this.capitolo(cid).ordine = i; });
+        risposta = { ok: true }; break;
+      }
+      case 'GET capitoli/:id': return { ...this.capitolo(id) };
+      case 'PUT capitoli/:id': {
+        const c = this.capitolo(id), t = this.adesso();
+        if (typeof corpo.titolo === 'string') c.titolo = corpo.titolo;
+        if (typeof corpo.testo === 'string') c.testo = corpo.testo;
+        c.modificato = t; this.libro(c.libro_id).modificato = t;
+        risposta = { ok: true, modificato: t }; break;
+      }
+      case 'DELETE capitoli/:id': {
+        const c = this.capitolo(id);
+        this.dati.capitoli = this.dati.capitoli.filter(x => x.id !== id);
+        if (!this.capitoliDi(c.libro_id).length) this.nuovoCapitolo(c.libro_id, 'Capitolo 1');
+        risposta = { ok: true }; break;
+      }
+      case 'GET backup':
+        return { app: 'ngtype', versione: 1, esportato: this.adesso(),
+          libri: this.dati.libri.slice().sort((a, b) => a.ordine - b.ordine || a.id - b.id).map(l => ({
+            titolo: l.titolo, autore: l.autore, capitoli: this.capitoliDi(l.id).map(c => ({ titolo: c.titolo, testo: c.testo })) })) };
+      case 'POST importa': {
+        let n = 0;
+        for (const lb of corpo.libri || []) {
+          const l = this.nuovoLibro(String(lb.titolo || 'Libro importato'), String(lb.autore || ''));
+          const caps = Array.isArray(lb.capitoli) && lb.capitoli.length ? lb.capitoli : [{ titolo: 'Capitolo 1', testo: '' }];
+          let prec = null;
+          for (const c of caps) { const nc = this.nuovoCapitolo(l.id, String(c.titolo || ''), prec); nc.testo = String(c.testo || ''); prec = nc.id; }
+          n++;
+        }
+        risposta = { ok: true, libri: n }; break;
+      }
+      default: cambia = false; throw new Error('Richiesta sconosciuta');
+    }
+    if (cambia) await this.scrivi();
+    return risposta;
+  },
+};
+
+// ------------------------------------------------------------------ stato
+const S = {
+  imp: {}, libri: [], libro: null, capitoli: [], cap: null,
+  sporco: { testo: false, titolo: false }, timer: null, salvataggio: Promise.resolve(),
+};
+const elTesto = $('#testo'), elTitolo = $('#titoloCap'), elScrivania = $('#scrivania');
+
+// ------------------------------------------------------------------ impostazioni
+const FONT = {
+  typewriter: '"American Typewriter", "Courier New", Courier, monospace',
+  courier: '"Courier New", Courier, monospace',
+  mono: '"DM Mono", ui-monospace, Menlo, monospace',
+};
+function applicaImpostazioni() {
+  const i = S.imp, root = document.documentElement.style;
+  root.setProperty('--font-foglio', FONT[i.font] || FONT.typewriter);
+  root.setProperty('--corpo-foglio', (parseInt(i.dimensione, 10) || 19) + 'px');
+  document.body.dataset.inchiostro = i.inchiostro || 'nero';
+  document.body.dataset.carta = i.carta || 'crema';
+  document.body.classList.toggle('lampada', i.lampada === '1');
+  $('#bLampada').classList.toggle('cur', i.lampada === '1');
+  $('#bLampada').setAttribute('aria-pressed', i.lampada === '1');
+  const suoni = i.suoni === '1';
+  $('#bSuoni').classList.toggle('cur', suoni);
+  $('#bSuoni').setAttribute('aria-pressed', suoni);
+  $('#bSuoni').replaceChildren(icona(suoni ? 'suono' : 'muto'));
+  $('#rulloSpazio').style.display = i.scorrimento === '1' ? '' : 'none';
+  const aperto = i.pannello !== '0';
+  document.body.classList.toggle('pannello-aperto', aperto);
+  $('#bCapitoli').classList.toggle('cur', aperto);
+  $('#bCapitoli').setAttribute('aria-pressed', aperto);
+  requestAnimationFrame(() => { adattaAltezza(); if (S.cap) aggiornaTestina(); });
+}
+async function salvaImp(cambi) {
+  Object.assign(S.imp, cambi);
+  applicaImpostazioni();
+  try { await api('PUT', 'impostazioni', cambi); } catch (e) { toast('Impostazioni non salvate: ' + e.message, true); }
+}
+
+// ------------------------------------------------------------------ suoni della macchina da scrivere (sintetizzati, nessun file)
+const Suono = {
+  ctx: null, rumore: null,
+  avvia() {
+    if (this.ctx) return true;
+    const AC = window.AudioContext || window.webkitAudioContext;
+    if (!AC) return false;
+    this.ctx = new AC();
+    const n = this.ctx.sampleRate * 0.6, b = this.ctx.createBuffer(1, n, this.ctx.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = Math.random() * 2 - 1;
+    this.rumore = b;
+    return true;
+  },
+  vol() { return (parseInt(S.imp.volume, 10) || 60) / 100; },
+  colpo(t, { freq = 2800, q = 1.2, durata = 0.035, forza = 0.5, tonfo = 150, tonfoForza = 0.35 } = {}) {
+    const c = this.ctx, v = this.vol();
+    const src = c.createBufferSource(); src.buffer = this.rumore;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q;
+    const g = c.createGain();
+    g.gain.setValueAtTime(forza * v, t); g.gain.exponentialRampToValueAtTime(0.0008, t + durata);
+    src.connect(f).connect(g).connect(c.destination);
+    src.start(t, Math.random() * 0.4, durata + 0.02);
+    // il tonfo del martelletto sul rullo
+    const o = c.createOscillator(); o.type = 'sine';
+    o.frequency.setValueAtTime(tonfo, t); o.frequency.exponentialRampToValueAtTime(tonfo * 0.5, t + 0.05);
+    const g2 = c.createGain();
+    g2.gain.setValueAtTime(tonfoForza * v, t); g2.gain.exponentialRampToValueAtTime(0.0008, t + 0.06);
+    o.connect(g2).connect(c.destination); o.start(t); o.stop(t + 0.07);
+  },
+  campanello(t) {
+    const c = this.ctx, v = this.vol();
+    for (const [fr, a] of [[2093, 0.16], [4186, 0.05], [3136, 0.04]]) {
+      const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = fr;
+      const g = c.createGain();
+      g.gain.setValueAtTime(a * v, t); g.gain.exponentialRampToValueAtTime(0.0005, t + 1.1);
+      o.connect(g).connect(c.destination); o.start(t); o.stop(t + 1.15);
+    }
+  },
+  ritorno(t) {
+    // il carrello che torna: un fruscio con tanti piccoli scatti, poi il colpo di fine corsa
+    const c = this.ctx, v = this.vol();
+    const src = c.createBufferSource(); src.buffer = this.rumore;
+    const f = c.createBiquadFilter(); f.type = 'bandpass'; f.frequency.setValueAtTime(900, t); f.frequency.linearRampToValueAtTime(1800, t + 0.28); f.Q.value = 0.9;
+    const g = c.createGain();
+    g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(0.16 * v, t + 0.05); g.gain.linearRampToValueAtTime(0.06 * v, t + 0.28); g.gain.linearRampToValueAtTime(0.0001, t + 0.32);
+    src.connect(f).connect(g).connect(c.destination); src.start(t, 0, 0.35);
+    for (let i = 0; i < 9; i++) this.colpo(t + 0.02 + i * 0.03, { freq: 4200, durata: 0.012, forza: 0.12, tonfoForza: 0 });
+    this.colpo(t + 0.33, { freq: 1600, durata: 0.06, forza: 0.6, tonfo: 110, tonfoForza: 0.5 });
+  },
+  tasto(e) {
+    if (S.imp.suoni !== '1' || e.metaKey || e.ctrlKey || !this.avvia()) return;
+    if (this.ctx.state === 'suspended') this.ctx.resume();
+    const t = this.ctx.currentTime + 0.002, k = e.key;
+    if (k === 'Enter') { this.campanello(t); this.ritorno(t + 0.12); }
+    else if (k === ' ') this.colpo(t, { freq: 1300, q: 0.8, durata: 0.05, forza: 0.45, tonfo: 95, tonfoForza: 0.45 });
+    else if (k === 'Backspace' || k === 'Delete') this.colpo(t, { freq: 2200, durata: 0.03, forza: 0.3, tonfo: 120, tonfoForza: 0.2 });
+    else if (k.length === 1 || k === 'Tab') this.colpo(t, { freq: 2400 + Math.random() * 1800, durata: 0.03 + Math.random() * 0.015, forza: 0.45 + Math.random() * 0.15, tonfo: 140 + Math.random() * 40 });
+  },
+};
+
+// ------------------------------------------------------------------ elenco libri e capitoli
+function aggiornaBriciole() {
+  const b = $('#briciole');
+  if (!S.libro) { b.textContent = ''; return; }
+  b.replaceChildren(S.libro.titolo || 'Senza titolo', S.cap ? ' / ' : '', S.cap ? h('b', { text: elTitolo.value || 'Senza titolo' }) : '');
+}
+function disegnaLibri() {
+  const sel = $('#selLibro');
+  sel.replaceChildren(...S.libri.map(l => h('option', { value: l.id, text: l.titolo || 'Senza titolo' })));
+  if (S.libro) sel.value = S.libro.id;
+  aggiornaBriciole();
+}
+function disegnaCapitoli() {
+  const ul = $('#listaCap');
+  ul.replaceChildren(...S.capitoli.map((c, i) => {
+    const li = h('li', { class: 'el-row', draggable: 'true', 'data-id': c.id },
+      h('button', { class: 'nav-item' + (S.cap && S.cap.id === c.id ? ' active' : ''), type: 'button',
+        'aria-current': S.cap && S.cap.id === c.id ? 'true' : null, onclick: () => apriCapitolo(c.id) },
+        h('span', { class: 'el-title', text: c.titolo || 'Senza titolo' }),
+        h('span', { class: 'el-sub', text: `${numero(c.parole)} parole` })),
+      h('span', { class: 'move' },
+        h('button', { class: 'btn', type: 'button', text: '↑', 'aria-label': 'Sposta su', disabled: i === 0, onclick: () => sposta(c.id, -1) }),
+        h('button', { class: 'btn', type: 'button', text: '↓', 'aria-label': 'Sposta giù', disabled: i === S.capitoli.length - 1, onclick: () => sposta(c.id, 1) })),
+      h('button', { class: 'btn icon small move', type: 'button', text: '✕', title: 'Elimina capitolo', 'aria-label': 'Elimina ' + (c.titolo || 'capitolo'), onclick: () => eliminaCapitolo(c.id) }));
+    // trascinare per riordinare
+    li.addEventListener('dragstart', e => { e.dataTransfer.setData('text/x-ngtype', String(c.id)); e.dataTransfer.effectAllowed = 'move'; li.classList.add('trascina'); });
+    li.addEventListener('dragend', () => li.classList.remove('trascina'));
+    li.addEventListener('dragover', e => { if (e.dataTransfer.types.includes('text/x-ngtype')) { e.preventDefault(); li.classList.add('sopra'); } });
+    li.addEventListener('dragleave', () => li.classList.remove('sopra'));
+    li.addEventListener('drop', e => {
+      e.preventDefault(); li.classList.remove('sopra');
+      const da = parseInt(e.dataTransfer.getData('text/x-ngtype'), 10);
+      if (da && da !== c.id) riordina(da, c.id);
+    });
+    return li;
+  }));
+  aggiornaConta();
+}
+async function caricaLibri() { S.libri = await api('GET', 'libri'); }
+async function caricaCapitoli() { S.capitoli = await api('GET', `libri/${S.libro.id}/capitoli`); }
+
+async function apriLibro(id, capId) {
+  await salvaOra();
+  S.libro = S.libri.find(l => l.id === id) || S.libri[0];
+  await caricaCapitoli();
+  disegnaLibri();
+  const cap = S.capitoli.find(c => c.id === capId) || S.capitoli[0];
+  await apriCapitolo(cap.id, true);
+  salvaImp({ libro: String(S.libro.id) });
+}
+
+async function apriCapitolo(id, subito = false) {
+  if (!subito && S.cap && S.cap.id === id) { elTesto.focus(); return; }
+  await salvaOra();
+  const c = await api('GET', `capitoli/${id}`);
+  await salvaOra();   // ciò che hai battuto mentre il capitolo si apriva resta nel capitolo di prima
+  S.cap = c;
+  elTitolo.value = c.titolo;
+  elTesto.value = c.testo;
+  disegnaCapitoli();
+  aggiornaBriciole();
+  adattaAltezza();
+  elScrivania.scrollTop = 0;
+  status(c.modificato ? `Ultima modifica ${new Date(c.modificato).toLocaleString('it-IT', { dateStyle: 'medium', timeStyle: 'short' })}` : 'Pronto.');
+  salvaImp({ capitolo: String(c.id) });
+  // il cursore torna alla fine, dove avevi smesso
+  elTesto.focus({ preventScroll: true });
+  elTesto.setSelectionRange(elTesto.value.length, elTesto.value.length);
+  if (elTesto.value) rullo(true);
+  aggiornaTestina();
+}
+
+async function nuovoCapitolo() {
+  await salvaOra();
+  const c = await api('POST', `libri/${S.libro.id}/capitoli`, { dopo: S.cap ? S.cap.id : null });
+  await caricaCapitoli();
+  await apriCapitolo(c.id);
+  elTitolo.focus(); elTitolo.select();
+  aggiornaLibroInElenco();
+}
+async function eliminaCapitolo(id) {
+  const c = S.capitoli.find(x => x.id === id);
+  const ok = await conferma('Eliminare il capitolo?', `«${c.titolo || 'Senza titolo'}» (${numero(c.parole)} parole) sparisce dal database. Una copia resta nel backup di oggi.`, 'Elimina', 'Annulla', true);
+  if (!ok) return;
+  if (S.cap && S.cap.id === id) { clearTimeout(S.timer); S.sporco = { testo: false, titolo: false }; }
+  await api('DELETE', `capitoli/${id}`);
+  const i = S.capitoli.findIndex(x => x.id === id);
+  await caricaCapitoli();
+  if (S.cap && S.cap.id === id) { S.cap = null; await apriCapitolo(S.capitoli[Math.max(0, i - 1)].id, true); }
+  else disegnaCapitoli();
+  aggiornaLibroInElenco();
+  toast('Capitolo eliminato');
+}
+async function salvaOrdine() {
+  await api('PUT', `libri/${S.libro.id}/ordine`, { ids: S.capitoli.map(c => c.id) });
+  disegnaCapitoli();
+}
+function sposta(id, d) {
+  const i = S.capitoli.findIndex(c => c.id === id), j = i + d;
+  if (j < 0 || j >= S.capitoli.length) return;
+  [S.capitoli[i], S.capitoli[j]] = [S.capitoli[j], S.capitoli[i]];
+  salvaOrdine().then(() => $(`#listaCap [data-id="${id}"] .move .btn:${d < 0 ? 'first-child' : 'last-child'}`)?.focus());
+}
+function riordina(da, a) {
+  const i = S.capitoli.findIndex(c => c.id === da), j = S.capitoli.findIndex(c => c.id === a);
+  const [c] = S.capitoli.splice(i, 1);
+  S.capitoli.splice(j, 0, c);
+  salvaOrdine();
+}
+
+function aggiornaLibroInElenco() {
+  const l = S.libri.find(x => x.id === S.libro.id);
+  if (l) { l.capitoli = S.capitoli.length; }
+}
+
+async function moduloLibro(titolo, libro = {}) {
+  const t = h('input', { type: 'text', id: 'fTitolo', value: libro.titolo || '', maxlength: '200', autocomplete: 'off' });
+  const a = h('input', { type: 'text', id: 'fAutore', value: libro.autore || '', maxlength: '200', autocomplete: 'off' });
+  for (const inp of [t, a]) inp.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); dialogo.scegli('ok'); } });
+  const corpo = h('div', {},
+    h('div', { class: 'field' }, h('label', { for: 'fTitolo', text: 'Titolo' }), t),
+    h('div', { class: 'field' }, h('label', { for: 'fAutore', text: 'Autore' }), a,
+      h('span', { class: 'hint', text: 'Titolo e autore vanno sul frontespizio del PDF.' })));
+  const bottoni = [{ label: 'Annulla', value: null, cancel: true }];
+  if (libro.id) bottoni.unshift({ label: 'Elimina libro', value: 'elimina', danger: true });
+  bottoni.push({ label: libro.id ? 'Salva' : 'Crea', value: 'ok', primary: true });
+  setTimeout(() => { t.focus(); t.select(); }, 30);
+  const r = await dialogo(titolo, corpo, bottoni);
+  if (r === 'ok') return { titolo: t.value.trim(), autore: a.value.trim() };
+  return r;
+}
+async function nuovoLibro() {
+  const v = await moduloLibro('Nuovo libro');
+  if (!v || v === 'elimina') return;
+  const l = await api('POST', 'libri', { titolo: v.titolo || 'Nuovo libro', autore: v.autore });
+  await caricaLibri();
+  await apriLibro(l.id);
+  toast('Libro creato');
+}
+async function modificaLibro() {
+  const v = await moduloLibro('Titolo e autore', S.libro);
+  if (!v) return;
+  if (v === 'elimina') {
+    const parole = S.capitoli.reduce((s, c) => s + c.parole, 0);
+    const ok = await conferma('Eliminare tutto il libro?',
+      `«${S.libro.titolo}»: ${S.capitoli.length} capitoli, ${numero(parole)} parole. Spariscono dal database; una copia resta nel backup di oggi.`, 'Elimina il libro', 'Annulla', true);
+    if (!ok) return;
+    clearTimeout(S.timer); S.sporco = { testo: false, titolo: false };
+    await api('DELETE', `libri/${S.libro.id}`);
+    await caricaLibri();
+    if (!S.libri.length) { await api('POST', 'libri', { titolo: 'Quaderno delle idee' }); await caricaLibri(); }
+    S.cap = null;
+    await apriLibro(S.libri[0].id);
+    toast('Libro eliminato');
+    return;
+  }
+  S.libro = await api('PUT', `libri/${S.libro.id}`, { titolo: v.titolo || 'Senza titolo', autore: v.autore });
+  await caricaLibri();
+  disegnaLibri();
+}
+
+// ------------------------------------------------------------------ salvataggio automatico
+function segnaSporco(campo) {
+  S.sporco[campo] = true;
+  status('Modifiche non ancora salvate…', 'sporco');
+  clearTimeout(S.timer);
+  S.timer = setTimeout(salvaOra, 800);
+}
+function salvaOra() {
+  clearTimeout(S.timer);
+  S.salvataggio = S.salvataggio.then(async () => {
+    if (!S.cap || (!S.sporco.testo && !S.sporco.titolo)) return;
+    const corpo = {};
+    if (S.sporco.testo) corpo.testo = elTesto.value;
+    if (S.sporco.titolo) corpo.titolo = elTitolo.value;
+    S.sporco = { testo: false, titolo: false };
+    const id = S.cap.id;
+    try {
+      await api('PUT', `capitoli/${id}`, corpo);
+      status(`Salvato alle ${ora()}`);
+    } catch (e) {
+      // si riprova al prossimo giro: il testo è ancora nella pagina
+      if (S.cap && S.cap.id === id) { if ('testo' in corpo) S.sporco.testo = true; if ('titolo' in corpo) S.sporco.titolo = true; }
+      status('Non salvato: ' + e.message, 'errore');
+      toast('Salvataggio non riuscito: ' + e.message, true);
+      clearTimeout(S.timer); S.timer = setTimeout(salvaOra, 5000);
+    }
+  });
+  return S.salvataggio;
+}
+window.salvaOra = salvaOra;   // usato da Ngtype.app prima di chiudere
+window.addEventListener('pagehide', () => {
+  if (!S.cap || (!S.sporco.testo && !S.sporco.titolo)) return;
+  if (MODO.portatile) {
+    try {
+      const c = Locale.capitolo(S.cap.id);
+      if (S.sporco.testo) c.testo = elTesto.value;
+      if (S.sporco.titolo) c.titolo = elTitolo.value;
+      Locale.scriviSubito();
+    } catch { /* niente da fare */ }
+    return;
+  }
+  const corpo = {};
+  if (S.sporco.testo) corpo.testo = elTesto.value;
+  if (S.sporco.titolo) corpo.titolo = elTitolo.value;
+  fetch(`/api/capitoli/${S.cap.id}`, { method: 'PUT', keepalive: true, headers: { 'X-Ngtype': '1', 'Content-Type': 'application/json' }, body: JSON.stringify(corpo) });
+});
+
+// ------------------------------------------------------------------ contatori
+function aggiornaConta() {
+  if (!S.cap) return;
+  const t = elTesto.value;
+  const car = t.length, par = contaParole(t);
+  const c = S.capitoli.find(x => x.id === S.cap.id);
+  if (c) { c.caratteri = car; c.parole = par; }
+  const totCar = S.capitoli.reduce((s, x) => s + x.caratteri, 0);
+  const totPar = S.capitoli.reduce((s, x) => s + x.parole, 0);
+  const sel = elTesto.selectionEnd - elTesto.selectionStart;
+  const conSel = sel > 0 && document.activeElement === elTesto;
+  const st = conSel ? t.slice(elTesto.selectionStart, elTesto.selectionEnd) : '';
+  $('#pillolaTesto').replaceChildren(...(conSel
+    ? [h('b', { text: numero(contaParole(st)) }), ' / ', numero(par), ' parole']
+    : [h('b', { text: numero(par) }), ' parole']));
+  const riga = (k, v) => [h('dt', { text: k }), h('dd', { text: v })];
+  $('#dettagliLista').replaceChildren(
+    ...(conSel ? riga('Selezione', `${numero(contaParole(st))} parole · ${numero(sel)} car.`) : []),
+    ...riga('Capitolo', `${numero(par)} parole · ${numero(car)} car.`),
+    ...riga('Libro', `${numero(totPar)} parole · ${numero(totCar)} car.`),
+    ...riga('Cartelle', `${numero(Math.ceil(totCar / 1800))} da 1.800 car.`),
+    ...riga('Capitoli', numero(S.capitoli.length)));
+  // il conteggio nella colonna dei capitoli
+  const sub = $(`#listaCap [data-id="${S.cap.id}"] .el-sub`);
+  if (sub) sub.textContent = `${numero(par)} parole`;
+}
+
+// ------------------------------------------------------------------ il foglio: altezza e rullo
+function adattaAltezza() {
+  const y = elScrivania.scrollTop;
+  elTesto.style.height = 'auto';
+  elTesto.style.height = elTesto.scrollHeight + 'px';
+  elScrivania.scrollTop = y;
+}
+const specchio = h('div', { 'aria-hidden': 'true' });
+/** Misura con un clone invisibile del testo dove cade il cursore (e la lettera appena battuta).
+    Le coordinate sono relative al foglio. */
+function misura(fine, carattere = '') {
+  const cs = getComputedStyle(elTesto);
+  for (const p of ['fontFamily', 'fontSize', 'fontWeight', 'lineHeight', 'letterSpacing', 'tabSize', 'paddingTop', 'paddingLeft', 'paddingRight', 'borderTopWidth', 'boxSizing', 'wordSpacing', 'textIndent', 'fontKerning', 'fontVariantLigatures'])
+    specchio.style[p] = cs[p];
+  Object.assign(specchio.style, { position: 'absolute', visibility: 'hidden', whiteSpace: 'pre-wrap', overflowWrap: 'break-word', width: elTesto.clientWidth + 'px', top: '0', left: '-9999px' });
+  const prima = carattere ? fine - carattere.length : fine;
+  specchio.textContent = elTesto.value.slice(0, prima);
+  const sc = carattere ? h('span', { text: carattere }) : null;
+  const segno = h('span', { text: '​' });
+  if (sc) specchio.append(sc);
+  specchio.append(segno);
+  document.body.append(specchio);
+  const dx = elTesto.offsetLeft, dy = elTesto.offsetTop;
+  const lh = parseFloat(cs.lineHeight) || parseFloat(cs.fontSize) * 1.75;
+  const r = {
+    cur: { x: dx + segno.offsetLeft, y: dy + segno.offsetTop, h: lh, fs: parseFloat(cs.fontSize) },
+    car: sc ? { x: dx + sc.offsetLeft, y: dy + sc.offsetTop, w: sc.offsetWidth } : null,
+  };
+  // a fine riga il segno può andare a capo da solo: allora il cursore sta subito dopo la lettera
+  if (sc && r.cur.y > r.car.y) { r.cur.x = r.car.x + r.car.w; r.cur.y = r.car.y; }
+  specchio.remove();
+  return r;
+}
+const selezioneVuota = () => elTesto.selectionStart === elTesto.selectionEnd;
+const foglio = $('#foglio'), testina = $('#testina'), luce = $('#luce');
+
+/** Tiene la riga che stai scrivendo all'altezza degli occhi, come il rullo di una macchina da scrivere.
+    Mentre selezioni non si muove: così vedi fin dove arriva la selezione. */
+function rullo(forza = false, pos = null) {
+  if (S.imp.scorrimento !== '1' && !forza) return;
+  if (!selezioneVuota()) return;
+  const yFoglio = foglio.getBoundingClientRect().top - elScrivania.getBoundingClientRect().top + elScrivania.scrollTop;
+  const y = yFoglio + (pos || misura(elTesto.selectionEnd)).cur.y;
+  const meta = elScrivania.clientHeight * 0.45;
+  if (S.imp.scorrimento === '1') elScrivania.scrollTop = Math.max(0, y - meta);
+  else if (y - elScrivania.scrollTop > elScrivania.clientHeight - 80 || y < elScrivania.scrollTop) elScrivania.scrollTop = Math.max(0, y - meta);
+}
+
+/** La testina: il punto da cui escono le lettere. La luce della lampada parte da lì. */
+function aggiornaTestina(pos = null) {
+  const attiva = document.activeElement === elTesto && selezioneVuota();
+  foglio.classList.toggle('cursore-mio', attiva);
+  if (!attiva) return;
+  const p = (pos || misura(elTesto.selectionEnd)).cur;
+  const alto = p.fs * 1.2;
+  foglio.style.setProperty('--tx', p.x + 'px');
+  foglio.style.setProperty('--ty', (p.y + (p.h - alto) / 2) + 'px');
+  foglio.style.setProperty('--th', alto + 'px');
+  foglio.style.setProperty('--lx', (p.x + 1) + 'px');
+  foglio.style.setProperty('--ly', (p.y + p.h / 2) + 'px');
+}
+
+/** La lettera appena battuta esce dalla testina e si posa sulla carta. */
+const movimentoRidotto = matchMedia('(prefers-reduced-motion: reduce)');
+function battuta(car) {
+  if (movimentoRidotto.matches || !car || car.x === undefined) return;
+  const el = h('span', { class: 'battuta', 'aria-hidden': 'true' }, h('span', { text: battuta.ultimo }));
+  el.style.left = car.x + 'px'; el.style.top = car.y + 'px'; el.style.width = Math.max(car.w, 1) + 'px';
+  foglio.append(el);
+  setTimeout(() => el.remove(), 260);
+}
+
+let tScrive;
+elTesto.addEventListener('input', e => {
+  adattaAltezza(); segnaSporco('testo'); aggiornaConta();
+  const singolo = e.inputType === 'insertText' && e.data && [...e.data].length === 1 && e.data !== ' ' && !e.isComposing;
+  const pos = misura(elTesto.selectionEnd, singolo ? e.data : '');
+  rullo(false, pos);
+  aggiornaTestina(pos);
+  if (singolo) { battuta.ultimo = e.data; battuta(pos.car); }
+});
+elTesto.addEventListener('keydown', e => {
+  Suono.tasto(e);
+  document.body.classList.add('scrive');
+  clearTimeout(tScrive); tScrive = setTimeout(() => document.body.classList.remove('scrive'), 700);
+  if (e.key === 'Tab' && !e.metaKey && !e.ctrlKey && !e.altKey && !e.shiftKey) {
+    e.preventDefault();
+    document.execCommand('insertText', false, '\t');   // rientro, annullabile con ⌘Z
+  }
+});
+elTesto.addEventListener('keyup', e => {
+  if (!e.shiftKey && (e.key.startsWith('Arrow') || e.key === 'PageUp' || e.key === 'PageDown' || e.key === 'Home' || e.key === 'End')) rullo();
+});
+elTesto.addEventListener('mouseup', aggiornaConta);
+elTesto.addEventListener('blur', () => foglio.classList.remove('cursore-mio'));
+// tornando al foglio (anche alla chiusura di una finestra) la testina riprende il posto del cursore di sistema
+elTesto.addEventListener('focus', () => requestAnimationFrame(() => aggiornaTestina()));
+let rafSel = 0;
+document.addEventListener('selectionchange', () => {
+  if (document.activeElement !== elTesto) return;
+  aggiornaConta();
+  cancelAnimationFrame(rafSel);
+  rafSel = requestAnimationFrame(() => aggiornaTestina());
+});
+elTitolo.addEventListener('keydown', e => {
+  Suono.tasto(e);
+  if (e.key === 'Enter' || (e.key === 'ArrowDown')) { e.preventDefault(); elTesto.focus(); elTesto.setSelectionRange(0, 0); elScrivania.scrollTop = 0; }
+});
+elTitolo.addEventListener('input', () => {
+  segnaSporco('titolo');
+  const c = S.capitoli.find(x => x.id === S.cap.id);
+  if (c) c.titolo = elTitolo.value;
+  const t = $(`#listaCap [data-id="${S.cap.id}"] .el-title`);
+  if (t) t.textContent = elTitolo.value || 'Senza titolo';
+  aggiornaBriciole();
+});
+// il foglio cambia larghezza (finestra, pannello che si apre): le righe vanno a capo diversamente
+let larghezzaFoglio = 0;
+new ResizeObserver(() => {
+  if (elTesto.clientWidth === larghezzaFoglio) return;
+  larghezzaFoglio = elTesto.clientWidth;
+  adattaAltezza(); aggiornaTestina();
+}).observe(elTesto);
+// clic sulla carta vuota: si scrive in fondo
+$('#foglio').addEventListener('mousedown', e => {
+  if (e.target.id === 'foglio' || e.target.id === 'rulloSpazio') {
+    e.preventDefault(); elTesto.focus(); elTesto.setSelectionRange(elTesto.value.length, elTesto.value.length); rullo(true); aggiornaTestina();
+  }
+});
+
+// ------------------------------------------------------------------ impostazioni (finestra)
+async function apriImpostazioni() {
+  const i = S.imp;
+  const radio = (nome, valori, attuale) => h('div', { class: 'scelte', role: 'radiogroup' },
+    ...valori.map(([v, etichetta, extra]) => h('label', {}, h('input', { type: 'radio', name: nome, value: v, checked: v === attuale }), extra || null, etichetta)));
+  const goccia = c => h('span', { class: 'goccia', style: `background:${c}` });
+  const dim = h('input', { type: 'range', min: '15', max: '26', step: '1', value: i.dimensione, id: 'fDim' });
+  const dimV = h('span', { class: 'mono', text: i.dimensione + ' px' });
+  const vol = h('input', { type: 'range', min: '5', max: '100', step: '5', value: i.volume, id: 'fVol' });
+  const suoni = h('input', { type: 'checkbox', checked: i.suoni === '1' });
+  const rullo = h('input', { type: 'checkbox', checked: i.scorrimento === '1' });
+  const corpo = h('div', {},
+    h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Carattere del foglio (anche nel PDF)' }),
+      radio('font', [['typewriter', 'Macchina da scrivere'], ['courier', 'Courier'], ['mono', 'DM Mono']], i.font)),
+    h('div', { class: 'field' }, h('label', { for: 'fDim', text: 'Grandezza sul foglio' }), h('div', { class: 'row' }, dim, dimV)),
+    h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Foglio' }),
+      radio('carta', [['bianco', 'Bianco', goccia('#FBFAF6')], ['crema', 'Crema', goccia('#F6EFDF')], ['pergamena', 'Pergamena', goccia('#E9DCC0')], ['grigio', 'Grigio', goccia('#D9D6CF')], ['notte', 'Notte', goccia('#24262A')]], i.carta || 'crema'),
+      h('span', { class: 'hint', text: 'Il PDF resta sempre su carta bianca con inchiostro nero.' })),
+    h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Inchiostro' }),
+      radio('inchiostro', [['nero', 'Nero', goccia('#24201B')], ['blu', 'Blu', goccia('#23356B')], ['seppia', 'Seppia', goccia('#5A3B22')], ['rosso', 'Rosso', goccia('#8A2A22')]], i.inchiostro)),
+    h('label', { class: 'check-row' }, rullo, h('span', {}, 'Rullo: la riga che scrivi resta a metà schermo', h('br'), h('span', { class: 'hint', text: 'Come su una macchina da scrivere, è il foglio che sale.' }))),
+    h('label', { class: 'check-row' }, suoni, h('span', { text: 'Suoni dei tasti, del ritorno carrello e del campanello' })),
+    h('div', { class: 'field' }, h('label', { for: 'fVol', text: 'Volume dei suoni' }), vol),
+    h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Backup' }),
+      h('div', { class: 'row' },
+        h('button', { class: 'btn', type: 'button', text: 'Esporta backup', onclick: () => esportaBackup().catch(e => toast(e.message, true)) }),
+        h('button', { class: 'btn', type: 'button', text: 'Importa backup…', onclick: () => scegliBackup() })),
+      h('span', { class: 'hint', text: !MODO.portatile
+        ? 'I dati sono nel database: ' + (S.db || '') + '. Il backup è un file .ngtype che si apre anche nella versione portatile.'
+        : Locale.deposito === 'cartella'
+          ? 'I testi sono nel file ' + Locale.descrizione() + ', lo stesso database dell\'app per Mac. Non tenere aperte app e versione portatile insieme.'
+          : 'I testi sono salvati in questo browser. Esporta un backup ogni tanto: se cancelli i dati del browser, si perdono.' })),
+    MODO.portatile && Locale.puoCartella() ? h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Cartella' }),
+      h('div', { class: 'row' }, h('button', { class: 'btn', type: 'button', text: Locale.deposito === 'cartella' ? 'Cambia cartella…' : 'Salva in una cartella…',
+        onclick: async () => {
+          await salvaOra();
+          if (await Locale.scegliCartella()) { dialogo.scegli(false); location.reload(); }
+        } })),
+      h('span', { class: 'hint', text: 'Ngtype scrive database/ngtype.db nella cartella che scegli. Se il file c\'è già (per esempio nella cartella dell\'app), apre quello.' })) : null);
+  // anteprima dal vivo
+  const leggi = () => ({
+    font: $('input[name=font]:checked', corpo).value, dimensione: dim.value,
+    inchiostro: $('input[name=inchiostro]:checked', corpo).value,
+    carta: $('input[name=carta]:checked', corpo).value,
+    suoni: suoni.checked ? '1' : '0', volume: vol.value, scorrimento: rullo.checked ? '1' : '0',
+  });
+  const prima = { ...S.imp };
+  corpo.addEventListener('input', () => { dimV.textContent = dim.value + ' px'; Object.assign(S.imp, leggi()); applicaImpostazioni(); });
+  vol.addEventListener('change', () => { if (suoni.checked && Suono.avvia()) { Suono.ctx.resume(); Suono.colpo(Suono.ctx.currentTime, {}); } });
+  const ok = await dialogo('Impostazioni', corpo, [{ label: 'Annulla', value: false, cancel: true }, { label: 'Salva', value: true, primary: true }]);
+  if (ok) await salvaImp(leggi());
+  else { S.imp = prima; applicaImpostazioni(); }
+}
+
+// ------------------------------------------------------------------ backup (file .ngtype, uguale per app e versione portatile)
+async function esportaBackup() {
+  await salvaOra();
+  const dati = await api('GET', 'backup');
+  const nome = `Ngtype backup ${new Date().toISOString().slice(0, 10)}.ngtype`;
+  const testo = JSON.stringify(dati, null, 1);
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ngtype) {
+    window.webkit.messageHandlers.ngtype.postMessage({ op: 'salvaFile', nome, testo });
+    return;
+  }
+  const a = h('a', { href: URL.createObjectURL(new Blob([testo], { type: 'application/json' })), download: nome });
+  document.body.append(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  toast('Backup esportato: ' + nome);
+}
+window.fileSalvato = (ok, msg) => toast(ok ? 'Backup salvato: ' + msg : 'Backup non salvato: ' + msg, !ok);
+function scegliBackup() {
+  const inp = h('input', { type: 'file', accept: '.ngtype,.json,application/json' });
+  inp.addEventListener('change', async () => {
+    const f = inp.files && inp.files[0];
+    if (!f) return;
+    try {
+      const dati = JSON.parse(await f.text());
+      if (!dati || dati.app !== 'ngtype' || !Array.isArray(dati.libri)) throw new Error('non è un backup di Ngtype');
+      const capitoli = dati.libri.reduce((s, l) => s + (l.capitoli || []).length, 0);
+      const ok = await conferma('Importare il backup?',
+        `${dati.libri.length} libri e ${capitoli} capitoli vengono aggiunti come libri nuovi. Quello che hai già non viene toccato.`, 'Importa', 'Annulla');
+      if (!ok) return;
+      await salvaOra();
+      const r = await api('POST', 'importa', { libri: dati.libri });
+      await caricaLibri();
+      disegnaLibri();
+      toast(`Importati ${r.libri} libri`);
+    } catch (e) { toast('Backup non importato: ' + e.message, true); }
+  });
+  inp.click();
+}
+
+// ------------------------------------------------------------------ PDF
+async function apriEsporta() {
+  await salvaOra();
+  const libro = await api('GET', `libri/${S.libro.id}/completo`);
+  const cosa = h('div', { class: 'scelte', role: 'radiogroup' },
+    h('label', {}, h('input', { type: 'radio', name: 'cosa', value: 'cap', checked: true }), 'Questo capitolo'),
+    h('label', {}, h('input', { type: 'radio', name: 'cosa', value: 'libro' }), 'Tutto il libro'),
+    h('label', {}, h('input', { type: 'radio', name: 'cosa', value: 'scelta' }), 'Scelgo io'));
+  const lista = h('div', { class: 'lista-cap hidden' }, ...libro.capitoli.map(c =>
+    h('label', { class: 'check-row' }, h('input', { type: 'checkbox', value: c.id, checked: true }), h('span', { text: `${c.titolo || 'Senza titolo'} · ${numero(c.parole)} parole` }))));
+  cosa.addEventListener('change', () => {
+    const v = $('input[name=cosa]:checked', cosa).value;
+    lista.classList.toggle('hidden', v !== 'scelta');
+    fronte.checked = v !== 'cap';
+  });
+  const formato = h('select', { id: 'fFormato' }, h('option', { value: 'A4', text: 'A4' }), h('option', { value: 'A5', text: 'A5 (tascabile)' }), h('option', { value: 'Letter', text: 'Letter (USA)' }));
+  const corpoPt = h('select', { id: 'fCorpo' }, ...['10', '11', '12', '13', '14'].map(v => h('option', { value: v, text: v + ' pt', selected: v === '12' })));
+  const fronte = h('input', { type: 'checkbox' });
+  const salto = h('input', { type: 'checkbox', checked: true });
+  const titoli = h('input', { type: 'checkbox', checked: true });
+  const corpo = h('div', {},
+    h('div', { class: 'field' }, h('span', { class: 'lbl', text: 'Cosa esportare' }), cosa, lista),
+    h('div', { class: 'row', style: 'margin-top:.8rem; align-items:flex-end' },
+      h('div', { class: 'field', style: 'flex:1; margin:0' }, h('label', { for: 'fFormato', text: 'Formato della pagina' }), formato),
+      h('div', { class: 'field', style: 'flex:1; margin:0' }, h('label', { for: 'fCorpo', text: 'Grandezza del testo' }), corpoPt)),
+    h('label', { class: 'check-row' }, titoli, h('span', { text: 'Titoli dei capitoli' })),
+    h('label', { class: 'check-row' }, salto, h('span', { text: 'Ogni capitolo comincia su una pagina nuova' })),
+    h('label', { class: 'check-row' }, fronte, h('span', { text: 'Frontespizio con titolo e autore del libro' })),
+    h('p', { class: 'hint', text: 'Carta bianca, inchiostro nero, stesso carattere del foglio.' }));
+  const ok = await dialogo('Esporta in PDF', corpo, [{ label: 'Annulla', value: false, cancel: true }, { label: 'Crea il PDF', value: true, primary: true }]);
+  if (!ok) return;
+  const v = $('input[name=cosa]:checked', cosa).value;
+  let caps = libro.capitoli;
+  if (v === 'cap') caps = caps.filter(c => c.id === S.cap.id);
+  if (v === 'scelta') { const ids = new Set($$('input:checked', lista).map(i => +i.value)); caps = caps.filter(c => ids.has(c.id)); }
+  if (!caps.length) { toast('Nessun capitolo scelto', true); return; }
+
+  const st = $('#stampa');
+  st.className = salto.checked ? 'salto' : '';
+  st.style.setProperty('--corpo-stampa', corpoPt.value + 'pt');
+  const margini = formato.value === 'A5' ? '16mm 15mm' : '22mm 20mm';
+  $('#paginaStampa').textContent = `@page { size: ${formato.value}; margin: ${margini}; }`;
+  st.replaceChildren(
+    fronte.checked ? h('div', { class: 'frontespizio' }, h('h1', { text: libro.titolo || '' }), libro.autore ? h('p', { text: libro.autore }) : null) : null,
+    ...caps.map(c => h('section', {}, titoli.checked && c.titolo ? h('h2', { text: c.titolo }) : null, h('div', { class: 'corpo', text: c.testo }))));
+  const nomeBase = (v === 'cap' ? `${libro.titolo} - ${caps[0].titolo}` : libro.titolo) || 'Ngtype';
+  const nome = nomeBase.replace(/[\\/:*?"<>|]+/g, '-').trim().slice(0, 120) + '.pdf';
+
+  if (window.webkit && window.webkit.messageHandlers && window.webkit.messageHandlers.ngtype) {
+    // Ngtype.app: chiede dove salvare e crea il PDF direttamente
+    window.webkit.messageHandlers.ngtype.postMessage({ op: 'pdf', nome, formato: formato.value });
+  } else {
+    // nel browser: finestra di stampa → «Salva come PDF»
+    const prima = document.title;
+    document.title = nome.replace(/\.pdf$/, '');
+    window.print();
+    document.title = prima;
+  }
+}
+window.pdfFatto = (ok, msg) => toast(ok ? 'PDF salvato: ' + msg : 'PDF non creato: ' + msg, !ok);
+
+// ------------------------------------------------------------------ modalità
+function concentrazione(on = !document.body.classList.contains('concentrazione')) {
+  document.body.classList.toggle('concentrazione', on);
+  $('#bConcentrazione').classList.toggle('cur', on);
+  $('#bConcentrazione').setAttribute('aria-pressed', on);
+  if (on) { toast('Solo il foglio. Esc per tornare.'); elTesto.focus(); }
+  requestAnimationFrame(() => { adattaAltezza(); rullo(true); aggiornaTestina(); });
+}
+let tMuovi;
+document.addEventListener('mousemove', e => {
+  if (!document.body.classList.contains('concentrazione')) return;
+  if (e.clientX < 70 || (e.clientX > innerWidth - 260 && e.clientY > innerHeight - 70)) {
+    document.body.classList.add('muovi');
+    clearTimeout(tMuovi); tMuovi = setTimeout(() => document.body.classList.remove('muovi'), 1500);
+  }
+});
+
+$('#bCapitoli').addEventListener('click', () => {
+  if (document.body.classList.contains('concentrazione')) concentrazione(false);
+  salvaImp({ pannello: S.imp.pannello === '0' ? '1' : '0' });
+});
+$('#bSuoni').addEventListener('click', () => { salvaImp({ suoni: S.imp.suoni === '1' ? '0' : '1' }); if (S.imp.suoni === '1' && Suono.avvia()) Suono.ctx.resume(); });
+$('#bLampada').addEventListener('click', () => salvaImp({ lampada: S.imp.lampada === '1' ? '0' : '1' }));
+$('#bConcentrazione').addEventListener('click', () => concentrazione());
+$('#bImpostazioni').addEventListener('click', apriImpostazioni);
+$('#bPdf').addEventListener('click', () => apriEsporta().catch(e => toast(e.message, true)));
+$('#bNuovoCap').addEventListener('click', () => nuovoCapitolo().catch(e => toast(e.message, true)));
+$('#bNuovoLibro').addEventListener('click', () => nuovoLibro().catch(e => toast(e.message, true)));
+$('#bRinomina').addEventListener('click', () => modificaLibro().catch(e => toast(e.message, true)));
+$('#selLibro').addEventListener('change', e => apriLibro(+e.target.value).catch(err => toast(err.message, true)));
+
+document.addEventListener('keydown', e => {
+  const cmd = e.metaKey || e.ctrlKey;
+  const k = e.key.toLowerCase();
+  if ($('#dlgMsg').open) return;
+  if (e.key === 'Escape' && document.body.classList.contains('concentrazione')) { e.preventDefault(); concentrazione(false); }
+  else if (cmd && k === 's') { e.preventDefault(); S.sporco.testo = true; salvaOra().then(() => toast('Salvato')); }
+  else if (cmd && k === 'p') { e.preventDefault(); apriEsporta().catch(err => toast(err.message, true)); }
+  else if (cmd && e.shiftKey && k === 'n') { e.preventDefault(); nuovoCapitolo().catch(err => toast(err.message, true)); }
+  else if (cmd && e.shiftKey && k === 'f') { e.preventDefault(); concentrazione(); }
+  else if (cmd && e.shiftKey && k === 'c') { e.preventDefault(); $('#bCapitoli').click(); }
+  else if (cmd && e.shiftKey && k === 'k') { e.preventDefault(); $('#bSuoni').click(); }
+  else if (cmd && !e.shiftKey && k === 'l') { e.preventDefault(); $('#bLampada').click(); }
+  else if (e.altKey && cmd && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
+    e.preventDefault();
+    const i = S.capitoli.findIndex(c => c.id === S.cap.id) + (e.key === 'ArrowUp' ? -1 : 1);
+    if (S.capitoli[i]) apriCapitolo(S.capitoli[i].id);
+  }
+});
+
+// ------------------------------------------------------------------ avvio
+(async function avvio() {
+  try {
+    if (!(await cercaMotore())) {
+      MODO.portatile = true;
+      document.body.classList.add('portatile');
+      await Locale.apri();
+    }
+    const [imp, ping] = await Promise.all([api('GET', 'impostazioni'), api('GET', 'ping')]);
+    S.imp = imp; S.db = ping.db;
+    applicaImpostazioni();
+    await caricaLibri();
+    const lid = parseInt(imp.libro, 10);
+    S.libro = S.libri.find(l => l.id === lid) || S.libri[0];
+    await caricaCapitoli();
+    disegnaLibri();
+    const cid = parseInt(imp.capitolo, 10);
+    await apriCapitolo((S.capitoli.find(c => c.id === cid) || S.capitoli[0]).id, true);
+  } catch (e) {
+    status('Errore: ' + e.message, 'errore');
+    toast('Non riesco a leggere il database: ' + e.message, true);
+  }
+})();
+</script>
+</body>
+</html>

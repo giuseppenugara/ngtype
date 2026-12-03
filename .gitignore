@@ -1,0 +1,19 @@
+# I tuoi testi: restano sul tuo computer
+database/
+
+# App compilata: si ricrea con ./crea-app.sh
+Ngtype.app/
+
+# Immagini intermedie dell'icona (si rigenerano)
+risorse/icona-arancio.png
+
+# Python
+__pycache__/
+*.pyc
+
+# File di sistema macOS
+.DS_Store
+
+# Log e file temporanei
+*.log
+*.tmp
