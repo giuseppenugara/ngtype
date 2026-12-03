@@ -42,8 +42,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
 
     /// Dove sta il database: la cartella scritta da crea-app.sh (accanto ai sorgenti, come KDP Book Creator).
     func cartellaDati() -> String {
-        if let d = Bundle.main.object(forInfoDictionaryKey: "NgtypeDati") as? String, !d.isEmpty { return d }
-        return FileManager.default.homeDirectoryForCurrentUser.appendingPathComponent("Library/Application Support/Ngtype").path
+        // La cartella scritta nell'app da crea-app.sh, se esiste su questo Mac (o se si può crearla);
+        // altrimenti (app copiata su un altro Mac) Documenti/Ngtype/database.
+        let fm = FileManager.default
+        if let d = Bundle.main.object(forInfoDictionaryKey: "NgtypeDati") as? String, !d.isEmpty {
+            var cartella: ObjCBool = false
+            if fm.fileExists(atPath: d, isDirectory: &cartella), cartella.boolValue { return d }
+            let su = (d as NSString).deletingLastPathComponent
+            if fm.fileExists(atPath: su, isDirectory: &cartella), cartella.boolValue, fm.isWritableFile(atPath: su) { return d }
+        }
+        let documenti = fm.urls(for: .documentDirectory, in: .userDomainMask).first
+            ?? fm.homeDirectoryForCurrentUser.appendingPathComponent("Documents")
+        return documenti.appendingPathComponent("Ngtype/database").path
+    }
+
+    @objc func mostraDatabase(_ sender: Any?) {
+        let cartella = URL(fileURLWithPath: cartellaDati())
+        let db = cartella.appendingPathComponent("ngtype.db")
+        if FileManager.default.fileExists(atPath: db.path) {
+            NSWorkspace.shared.activateFileViewerSelecting([db])
+        } else {
+            NSWorkspace.shared.open(cartella)
+        }
     }
 
     func avviaServer() -> Bool {
@@ -257,6 +277,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKUIDelegate, WKNaviga
         }
         let app = NSMenu()
         voce(app, "Informazioni su Ngtype", #selector(NSApplication.orderFrontStandardAboutPanel(_:)), "")
+        app.addItem(.separator())
+        voce(app, "Mostra il database nel Finder", #selector(mostraDatabase(_:)), "")
         app.addItem(.separator())
         voce(app, "Nascondi Ngtype", #selector(NSApplication.hide(_:)), "h")
         voce(app, "Nascondi altre", #selector(NSApplication.hideOtherApplications(_:)), "h", [.command, .option])

@@ -64,7 +64,14 @@ cd ngtype
 open Ngtype.app
 ```
 
-I testi finiscono in `database/ngtype.db`, accanto ai sorgenti.
+I testi finiscono in `database/ngtype.db`, accanto ai sorgenti. Il menu **Ngtype → Mostra il database nel Finder**
+ti porta al file.
+
+**Su un altro Mac** basta copiare `Ngtype.app`: lì i testi vanno in `Documenti/Ngtype/database`
+(macOS può chiedere una volta il permesso di accedere a Documenti). Per portarti dietro quello che hai scritto,
+copia anche il file `ngtype.db` in quella cartella, oppure usa il backup `.ngtype` dalle impostazioni.
+La prima volta apri l'app con il tasto destro → Apri, perché non è firmata da Apple. Anche lì serve Python 3.
+
 Senza costruire l'app puoi anche lanciare `python3 server.py`: Ngtype si apre nel browser.
 
 ## Tasti

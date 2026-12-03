@@ -46,6 +46,11 @@ salva nel browser: esporta un backup ogni tanto. Si rigenera con `python3 crea-p
 ## Dove finiscono i dati
 - `database/ngtype.db`: database SQLite, come KDP Book Creator (tabelle `libri`, `capitoli`, `impostazioni`).
 - `database/backup/`: una copia al giorno, all'avvio; si tengono le ultime 20.
+- Menu **Ngtype → Mostra il database nel Finder** apre la cartella con il file selezionato.
+- **App copiata su un altro Mac**: se la cartella `database` di questo progetto lì non c'è, l'app usa
+  `Documenti/Ngtype/database` (macOS può chiedere una volta il permesso per Documenti). Per portare i testi,
+  copia `ngtype.db` in quella cartella o importa un backup `.ngtype`. Prima apertura: tasto destro → Apri.
+  Serve Python 3 (`xcode-select --install`).
 - Registro degli errori: `~/Library/Logs/Ngtype.log`
 
 ## Modificare l'app
