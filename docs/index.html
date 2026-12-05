@@ -59,7 +59,7 @@ button, input, textarea, select { font: inherit; color: inherit; }
 .btn.primary:hover { border-color: var(--title); }
 
 /* ---- struttura: rotaia di icone · pannello dei capitoli · banco con il foglio ---- */
-#app { height: 100%; display: grid; grid-template-columns: 52px auto minmax(0, 1fr); position: relative; z-index: 1; }
+#app { height: 100%; display: grid; grid-template-columns: 52px auto minmax(0, 1fr) auto; position: relative; z-index: 1; }
 .rotaia { display: flex; flex-direction: column; align-items: center; gap: .3rem; padding: .75rem 0; border-right: 1px solid var(--line); background: var(--bg); transition: opacity .6s; z-index: 10; }
 .rotaia .logo { width: 28px; height: 28px; display: block; margin-bottom: .7rem; }
 .rotaia .sep { width: 20px; height: 1px; background: var(--line); margin: .35rem 0; }
@@ -94,6 +94,17 @@ body.pannello-aperto .pannello { width: 280px; border-right-color: var(--line); 
 .el-row.sopra { box-shadow: inset 0 2px 0 var(--accent); }
 .libro-scelta { padding: 0 .9rem .3rem; }
 
+/* taccuino: le note del libro, a destra; chiuso finché non serve */
+.taccuino { width: 0; overflow: hidden; background: var(--panel); border-left: 1px solid transparent; transition: width .22s ease, border-color .22s, opacity .6s; z-index: 9; min-height: 0; }
+body.note-aperte .taccuino { width: 320px; border-left-color: var(--line); }
+.taccuino-dentro { width: 320px; height: 100%; display: flex; flex-direction: column; }
+.taccuino .col-head { position: static; padding-bottom: .2rem; }
+.taccuino .di-libro { padding: 0 .9rem .6rem; font-family: var(--mono); font-size: .72rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; border-bottom: 1px solid var(--line); }
+.note-testo { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; outline: none; background: transparent; color: var(--text);
+  padding: .9rem; font-family: var(--sans); font-size: .9rem; line-height: 1.6; tab-size: 4; }
+.note-testo::placeholder { color: var(--muted); opacity: .7; }
+.taccuino .piede { padding: .5rem .9rem; border-top: 1px solid var(--line); font-family: var(--mono); font-size: .7rem; color: var(--muted); display: flex; justify-content: space-between; gap: .5rem; font-variant-numeric: tabular-nums; }
+
 .banco { position: relative; min-width: 0; min-height: 0; display: grid; grid-template-rows: auto minmax(0, 1fr); }
 .briciole { padding: .8rem 1.2rem .7rem; background: var(--bg); font-family: var(--mono); font-size: .72rem; color: var(--muted); min-height: 2.6rem;
   white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: opacity .6s; position: relative; z-index: 5; }
@@ -103,7 +114,7 @@ body.pannello-aperto .pannello { width: 280px; border-right-color: var(--line); 
 .field { display: flex; flex-direction: column; gap: .25rem; margin-top: .8rem; }
 .field > label, .field > .lbl { font-size: .85rem; font-weight: 500; }
 .hint { font-size: .78rem; color: var(--muted); }
-input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo), select {
+input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo):not(.note-testo), select {
   width: 100%; background: var(--panel-2); border: 1px solid var(--line-strong); border-radius: 6px; padding: .5rem .6rem; }
 input[type=text]:not(.titolo-cap) { height: 2.5rem; line-height: 1.2; }
 select { padding: .35rem .5rem; font-family: var(--mono); font-size: .8rem; }
@@ -233,11 +244,11 @@ body.scrive .testina { animation: none; }
   100% { transform: none; opacity: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .testina { transition: none; animation: none; } .luce { transition: none; } }
-body.lampada .rotaia, body.lampada .pannello, body.lampada .pillola, body.lampada .briciole { opacity: .5; }
-body.lampada .rotaia:hover, body.lampada .pannello:hover, body.lampada .pillola:hover { opacity: 1; }
+body.lampada .rotaia, body.lampada .pannello, body.lampada .pillola, body.lampada .briciole, body.lampada .taccuino { opacity: .5; }
+body.lampada .rotaia:hover, body.lampada .pannello:hover, body.lampada .pillola:hover, body.lampada .taccuino:hover, body.lampada .taccuino:focus-within { opacity: 1; }
 
 /* concentrazione: solo il foglio; avvicinando il mouse al bordo sinistro torna la rotaia */
-body.concentrazione #app { grid-template-columns: 52px 0 minmax(0, 1fr); }
+body.concentrazione #app { grid-template-columns: 52px 0 minmax(0, 1fr) auto; }
 body.concentrazione .pannello { width: 0; border-right-color: transparent; }
 body.concentrazione .rotaia, body.concentrazione .pillola, body.concentrazione .briciole { opacity: 0; }
 body.concentrazione .rotaia { border-right-color: transparent; }
@@ -246,18 +257,19 @@ body.concentrazione.muovi .rotaia, body.concentrazione .rotaia:hover, body.conce
 /* ---- schermi stretti: il pannello si apre sopra il foglio ---- */
 @media (max-width: 900px) {
   .pannello { position: absolute; left: 52px; top: 0; bottom: 0; z-index: 30; }
-  #app { grid-template-columns: 52px 0 minmax(0, 1fr); }
+  .taccuino { position: absolute; right: 0; top: 0; bottom: 0; z-index: 30; }
+  #app { grid-template-columns: 52px 0 minmax(0, 1fr) 0; }
   .scrivania { padding: .6rem .6rem 0; }
   .foglio { padding: 2.4rem 1.3rem 3rem; }
   .move { opacity: 1; }
 }
-@media (prefers-reduced-motion: reduce) { #toast, #buio, .rotaia, .pillola, .briciole, .pannello { transition: none; } }
+@media (prefers-reduced-motion: reduce) { #toast, #buio, .rotaia, .pillola, .briciole, .pannello, .taccuino { transition: none; } }
 
 /* ---- superfici piatte (Ardesia) ---- */
 html, body { background: var(--bg); }
 dialog { background: var(--panel); border-color: var(--line-strong); }
 dialog::backdrop { background: rgba(0, 0, 0, .6); }
-input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo), select { background: var(--bg); border-color: var(--line-strong); }
+input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo):not(.note-testo), select { background: var(--bg); border-color: var(--line-strong); }
 .btn { background: var(--panel-2); border-color: var(--line-strong); }
 .btn.primary { background: var(--accent); border-color: var(--accent); }
 
@@ -284,6 +296,7 @@ input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo), sel
   <nav class="rotaia" aria-label="Comandi">
     <img class="logo" src="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHdpZHRoPSIxMDI0IiBoZWlnaHQ9IjEwMjQiIHZpZXdCb3g9IjAgMCAxMDI0IDEwMjQiPgogIDxkZWZzPgogICAgPGxpbmVhckdyYWRpZW50IGlkPSJjYXJ0YSIgeDE9IjAiIHkxPSIwIiB4Mj0iMCIgeTI9IjEiPjxzdG9wIG9mZnNldD0iMCIgc3RvcC1jb2xvcj0iI0YzRTlEMiIvPjxzdG9wIG9mZnNldD0iMSIgc3RvcC1jb2xvcj0iI0UzRDFBQSIvPjwvbGluZWFyR3JhZGllbnQ+CiAgICA8cmFkaWFsR3JhZGllbnQgaWQ9InRlbXBvIiBjeD0iLjUiIGN5PSIuNDUiIHI9Ii43Ij48c3RvcCBvZmZzZXQ9Ii42IiBzdG9wLWNvbG9yPSIjNUEzQjIyIiBzdG9wLW9wYWNpdHk9IjAiLz48c3RvcCBvZmZzZXQ9IjEiIHN0b3AtY29sb3I9IiM1QTNCMjIiIHN0b3Atb3BhY2l0eT0iLjIyIi8+PC9yYWRpYWxHcmFkaWVudD4KICA8L2RlZnM+CiAgPCEtLSB0ZXNzZXJhIE5nTGFiIGluIHZlcnNpb25lIGFudGljYTogaWNvbmEuc3ZnIC0tPgogIDxyZWN0IHg9IjEwMCIgeT0iMTAwIiB3aWR0aD0iODI0IiBoZWlnaHQ9IjgyNCIgcng9IjE4NSIgZmlsbD0idXJsKCNjYXJ0YSkiLz4KICA8cmVjdCB4PSIxMDAiIHk9IjEwMCIgd2lkdGg9IjgyNCIgaGVpZ2h0PSI4MjQiIHJ4PSIxODUiIGZpbGw9InVybCgjdGVtcG8pIi8+CiAgPHJlY3QgeD0iMTEyIiB5PSIxMTIiIHdpZHRoPSI4MDAiIGhlaWdodD0iODAwIiByeD0iMTc0IiBmaWxsPSJub25lIiBzdHJva2U9IiNCODk4NjgiIHN0cm9rZS13aWR0aD0iNiIgc3Ryb2tlLW9wYWNpdHk9Ii41NSIvPgogIDxnIHRyYW5zZm9ybT0idHJhbnNsYXRlKDE5MyAyMDcpIHNjYWxlKDIuMTgpIj4KICAgIDxwYXRoIGQ9Ik00MSAxNzEgVjg4IEE1OSA1OSAwIDAgMSAxNTkgODggVjE3MSBBNTkgNTkgMCAwIDEgNjYuMiAyMTkuMyIgZmlsbD0ibm9uZSIgc3Ryb2tlPSIjNEEzNDI0IiBzdHJva2Utd2lkdGg9IjIzIi8+CiAgICA8Y2lyY2xlIGN4PSIxMjIiIGN5PSIxMjQiIHI9IjM3IiBmaWxsPSJub25lIiBzdHJva2U9IiM0QTM0MjQiIHN0cm9rZS13aWR0aD0iMjMiLz4KICAgIDxjaXJjbGUgY3g9IjQ4LjkiIGN5PSIyMDAuNSIgcj0iMTIiIGZpbGw9IiNEOTgyMkIiLz4KICA8L2c+CiAgPCEtLSBzaW1ib2xvOiBtYWNjaGluYSBkYSBzY3JpdmVyZSBjb24gaWwgZm9nbGlvIGluc2VyaXRvIGUgbGEgbGV2YSBkZWwgcml0b3JubyBjYXJyZWxsbyAtLT4KICA8ZyB0cmFuc2Zvcm09InRyYW5zbGF0ZSg3MTQgNjUyKSBzY2FsZSguOTIpIj4KICAgIDxyZWN0IHg9Ii01OCIgeT0iLTEyMCIgd2lkdGg9IjExNiIgaGVpZ2h0PSI5MCIgZmlsbD0iI0ZCRjZFQSIgc3Ryb2tlPSIjNEEzNDI0IiBzdHJva2Utd2lkdGg9IjciLz4KICAgIDxwYXRoIGQ9Ik0gLTQwIC05NiBIIDQwIE0gLTQwIC03NiBIIDQwIE0gLTQwIC01NiBIIDE2IiBzdHJva2U9IiM0QTM0MjQiIHN0cm9rZS1vcGFjaXR5PSIuNDUiIHN0cm9rZS13aWR0aD0iNiIvPgogICAgPHBhdGggZD0iTSAtMTAyIC0zNiBMIC0xMzYgLTcwIiBzdHJva2U9IiNEOTgyMkIiIHN0cm9rZS13aWR0aD0iMTUiIHN0cm9rZS1saW5lY2FwPSJyb3VuZCIvPgogICAgPHJlY3QgeD0iLTEwNCIgeT0iLTQ4IiB3aWR0aD0iMjA4IiBoZWlnaHQ9IjMwIiByeD0iMTUiIGZpbGw9IiM0QTM0MjQiLz4KICAgIDxjaXJjbGUgY3g9Ii0xMTIiIGN5PSItMzMiIHI9IjE1IiBmaWxsPSIjNEEzNDI0Ii8+PGNpcmNsZSBjeD0iMTEyIiBjeT0iLTMzIiByPSIxNSIgZmlsbD0iIzRBMzQyNCIvPgogICAgPHBhdGggZD0iTSAtOTQgLTEwIEggOTQgTCAxMTQgOTIgSCAtMTE0IFoiIGZpbGw9IiM0QTM0MjQiIHN0cm9rZT0iIzRBMzQyNCIgc3Ryb2tlLXdpZHRoPSIxOCIgc3Ryb2tlLWxpbmVqb2luPSJyb3VuZCIvPgogICAgPGcgZmlsbD0iI0YzRTlEMiI+CiAgICAgIDxjaXJjbGUgY3g9Ii02NiIgY3k9IjE0IiByPSI4LjUiLz48Y2lyY2xlIGN4PSItNDQiIGN5PSIxNCIgcj0iOC41Ii8+PGNpcmNsZSBjeD0iLTIyIiBjeT0iMTQiIHI9IjguNSIvPjxjaXJjbGUgY3g9IjAiIGN5PSIxNCIgcj0iOC41Ii8+PGNpcmNsZSBjeD0iMjIiIGN5PSIxNCIgcj0iOC41Ii8+PGNpcmNsZSBjeD0iNDQiIGN5PSIxNCIgcj0iOC41Ii8+PGNpcmNsZSBjeD0iNjYiIGN5PSIxNCIgcj0iOC41Ii8+CiAgICAgIDxjaXJjbGUgY3g9Ii03NyIgY3k9IjQwIiByPSI4LjUiLz48Y2lyY2xlIGN4PSItNTUiIGN5PSI0MCIgcj0iOC41Ii8+PGNpcmNsZSBjeD0iLTMzIiBjeT0iNDAiIHI9IjguNSIvPjxjaXJjbGUgY3g9Ii0xMSIgY3k9IjQwIiByPSI4LjUiLz48Y2lyY2xlIGN4PSIxMSIgY3k9IjQwIiByPSI4LjUiLz48Y2lyY2xlIGN4PSIzMyIgY3k9IjQwIiByPSI4LjUiLz48Y2lyY2xlIGN4PSI1NSIgY3k9IjQwIiByPSI4LjUiLz4KICAgICAgPHJlY3QgeD0iLTUyIiB5PSI2MiIgd2lkdGg9IjEwNCIgaGVpZ2h0PSIxNSIgcng9IjcuNSIvPgogICAgPC9nPgogICAgPGNpcmNsZSBjeD0iNzciIGN5PSI0MCIgcj0iOC41IiBmaWxsPSIjRDk4MjJCIi8+CiAgPC9nPgo8L3N2Zz4K" alt="Ngtype">
     <button class="rb" type="button" id="bCapitoli" data-ic="capitoli" data-tip="Capitoli  ⌘⇧C" aria-label="Capitoli" aria-pressed="false"></button>
+    <button class="rb" type="button" id="bNote" data-ic="note" data-tip="Note del libro  ⌘⇧O" aria-label="Note del libro" aria-pressed="false" aria-controls="taccuino"></button>
     <div class="sep"></div>
     <button class="rb" type="button" id="bLampada" data-ic="lampada" data-tip="Lampada  ⌘L" aria-label="Lampada" aria-pressed="false"></button>
     <button class="rb" type="button" id="bSuoni" data-ic="suono" data-tip="Suoni  ⌘⇧K" aria-label="Suoni della macchina" aria-pressed="false"></button>
@@ -321,6 +334,20 @@ input[type=text]:not(.titolo-cap), input[type=number], textarea:not(.testo), sel
       <div class="dettagli" id="dettagli" role="tooltip"><dl id="dettagliLista"></dl><div class="stato" id="statoSalva">Apertura…</div></div>
     </div>
   </main>
+  <aside class="taccuino" id="taccuino" aria-label="Note del libro">
+    <div class="taccuino-dentro">
+      <div class="col-head"><h2>Note</h2>
+        <span class="row" style="gap:.3rem">
+          <button class="btn small" type="button" id="bNoteData" title="Scrive la data di oggi nelle note">+ Data</button>
+          <button class="btn small icon" type="button" id="bNoteChiudi" title="Chiudi le note (Esc)" aria-label="Chiudi le note">✕</button>
+        </span>
+      </div>
+      <div class="di-libro" id="noteLibro"></div>
+      <textarea class="note-testo" id="noteTesto" spellcheck="true" aria-label="Note del libro"
+        placeholder="Idee per più avanti, personaggi, luoghi, cose da sistemare…&#10;&#10;Restano con questo libro e non finiscono nel PDF."></textarea>
+      <div class="piede"><span id="noteConta">0 parole</span><span id="noteStato"></span></div>
+    </div>
+  </aside>
 </div>
 
 <div id="stampa" aria-hidden="true"></div>
@@ -632,6 +659,7 @@ const ICONE = {
   concentra: 'M7 14H5v5h5v-2H7v-3zm-2-4h2V7h3V5H5v5zm12 7h-3v2h5v-5h-2v3zM14 5v2h3v3h2V5h-5z',
   capitoli: 'M3 13h2v-2H3v2zm0 4h2v-2H3v2zm0-8h2V7H3v2zm4 4h14v-2H7v2zm0 4h14v-2H7v2zM7 7v2h14V7H7z',
   pdf: 'M19 9h-4V3H9v6H5l7 7 7-7zM5 18v2h14v-2H5z',
+  note: 'M19 3H5c-1.1 0-2 .9-2 2v14c0 1.1.9 2 2 2h10l6-6V5c0-1.1-.9-2-2-2zM7 7h10v2H7V7zm0 4h10v2H7v-2zm0 4h5v2H7v-2zm7 4.5V14h5.5L14 19.5z',
   impostazioni: 'M19.14 12.94c.04-.3.06-.61.06-.94 0-.32-.02-.64-.07-.94l2.03-1.58a.49.49 0 00.12-.61l-1.92-3.32a.488.488 0 00-.59-.22l-2.39.96c-.5-.38-1.03-.7-1.62-.94l-.36-2.54a.484.484 0 00-.48-.41h-3.84c-.24 0-.43.17-.47.41l-.36 2.54c-.59.24-1.13.57-1.62.94l-2.39-.96c-.22-.08-.47 0-.59.22L2.74 8.87c-.12.21-.08.47.12.61l2.03 1.58c-.05.3-.09.63-.09.94s.02.64.07.94l-2.03 1.58a.49.49 0 00-.12.61l1.92 3.32c.12.22.37.29.59.22l2.39-.96c.5.38 1.03.7 1.62.94l.36 2.54c.05.24.24.41.48.41h3.84c.24 0 .44-.17.47-.41l.36-2.54c.59-.24 1.13-.56 1.62-.94l2.39.96c.22.08.47 0 .59-.22l1.92-3.32c.12-.22.07-.47-.12-.61l-2.01-1.58zM12 15.6c-1.98 0-3.6-1.62-3.6-3.6s1.62-3.6 3.6-3.6 3.6 1.62 3.6 3.6-1.62 3.6-3.6 3.6z',
 };
 function icona(n) {
@@ -673,7 +701,7 @@ async function cercaMotore() {
 
 // ------------------------------------------------------------------ versione portatile: i dati nel browser
 const IMP_BASE = { font: 'typewriter', dimensione: '19', inchiostro: 'nero', carta: 'crema', suoni: '1', volume: '60',
-  lampada: '0', scorrimento: '1', pannello: '1', libro: '', capitolo: '' };
+  lampada: '0', scorrimento: '1', pannello: '1', taccuino: '0', libro: '', capitolo: '' };
 const Locale = {
   dati: null, coda: Promise.resolve(),
   adesso: () => { const d = new Date(); return new Date(d - d.getTimezoneOffset() * 60000).toISOString().slice(0, 19); },   // ora locale, come l'app
@@ -701,7 +729,7 @@ const Locale = {
   },
   datiIniziali() {
     const t = this.adesso();
-    return { seq: 2, libri: [{ id: 1, titolo: 'Quaderno delle idee', autore: '', ordine: 0, creato: t, modificato: t }],
+    return { seq: 2, libri: [{ id: 1, titolo: 'Quaderno delle idee', autore: '', ordine: 0, creato: t, modificato: t, note: '' }],
       capitoli: [{ id: 2, libro_id: 1, ordine: 0, titolo: 'Prima idea', testo: '', creato: t, modificato: t }], impostazioni: {} };
   },
   async datiDelBrowser() {
@@ -779,14 +807,16 @@ const Locale = {
   leggiDb(bytes) {
     const db = new this.SQL.Database(bytes);
     const righe = sql => { const r = db.exec(sql)[0]; return r ? r.values.map(v => Object.fromEntries(r.columns.map((c, i) => [c, v[i]]))) : []; };
-    const libri = righe('SELECT id, titolo, autore, ordine, creato, modificato FROM libri');
+    let libri;
+    try { libri = righe('SELECT id, titolo, autore, ordine, creato, modificato, note FROM libri'); }
+    catch { libri = righe('SELECT id, titolo, autore, ordine, creato, modificato FROM libri'); }   // database di prima delle note
     const capitoli = righe('SELECT id, libro_id, ordine, titolo, testo, creato, modificato FROM capitoli');
     const impostazioni = {};
     let salvato = '';
     try { for (const r of righe('SELECT chiave, valore FROM impostazioni')) { if (r.chiave === '_salvato') salvato = r.valore; else impostazioni[r.chiave] = r.valore; } } catch { /* tabella assente */ }
     db.close();
     for (const c of capitoli) { c.testo = c.testo || ''; c.titolo = c.titolo || ''; }
-    for (const l of libri) { l.titolo = l.titolo || ''; l.autore = l.autore || ''; }
+    for (const l of libri) { l.titolo = l.titolo || ''; l.autore = l.autore || ''; l.note = l.note || ''; }
     const seq = Math.max(0, ...libri.map(l => l.id), ...capitoli.map(c => c.id));
     const dati = { seq, libri, capitoli, impostazioni, salvato };
     if (!libri.length) { const d = this.datiIniziali(); d.seq = seq + 2; d.libri[0].id = seq + 1; d.capitoli[0].id = seq + 2; d.capitoli[0].libro_id = seq + 1; Object.assign(dati, { seq: d.seq, libri: d.libri, capitoli: d.capitoli }); }
@@ -797,13 +827,13 @@ const Locale = {
   creaDb() {
     const db = new this.SQL.Database();
     db.run(`PRAGMA foreign_keys = ON;
-      CREATE TABLE libri (id INTEGER PRIMARY KEY AUTOINCREMENT, titolo TEXT NOT NULL DEFAULT '', autore TEXT NOT NULL DEFAULT '', ordine INTEGER NOT NULL DEFAULT 0, creato TEXT, modificato TEXT);
+      CREATE TABLE libri (id INTEGER PRIMARY KEY AUTOINCREMENT, titolo TEXT NOT NULL DEFAULT '', autore TEXT NOT NULL DEFAULT '', ordine INTEGER NOT NULL DEFAULT 0, creato TEXT, modificato TEXT, note TEXT NOT NULL DEFAULT '');
       CREATE TABLE capitoli (id INTEGER PRIMARY KEY AUTOINCREMENT, libro_id INTEGER NOT NULL REFERENCES libri(id) ON DELETE CASCADE, ordine INTEGER NOT NULL DEFAULT 0, titolo TEXT NOT NULL DEFAULT '', testo TEXT NOT NULL DEFAULT '', creato TEXT, modificato TEXT);
       CREATE INDEX capitoli_libro ON capitoli(libro_id, ordine);
       CREATE TABLE impostazioni (chiave TEXT PRIMARY KEY, valore TEXT);`);
     db.run('BEGIN');
-    const sl = db.prepare('INSERT INTO libri VALUES (?, ?, ?, ?, ?, ?)');
-    for (const l of this.dati.libri) sl.run([l.id, l.titolo, l.autore, l.ordine, l.creato, l.modificato]);
+    const sl = db.prepare('INSERT INTO libri VALUES (?, ?, ?, ?, ?, ?, ?)');
+    for (const l of this.dati.libri) sl.run([l.id, l.titolo, l.autore, l.ordine, l.creato, l.modificato, l.note || '']);
     sl.free();
     const sc = db.prepare('INSERT INTO capitoli VALUES (?, ?, ?, ?, ?, ?, ?)');
     for (const c of this.dati.capitoli) sc.run([c.id, c.libro_id, c.ordine, c.titolo, c.testo, c.creato, c.modificato]);
@@ -910,7 +940,7 @@ const Locale = {
   },
   nuovoLibro(titolo, autore) {
     const t = this.adesso();
-    const l = { id: this.nuovoId(), titolo: titolo || 'Nuovo libro', autore: autore || '', ordine: this.dati.libri.length, creato: t, modificato: t };
+    const l = { id: this.nuovoId(), titolo: titolo || 'Nuovo libro', autore: autore || '', ordine: this.dati.libri.length, creato: t, modificato: t, note: '' };
     this.dati.libri.push(l);
     return l;
   },
@@ -927,19 +957,20 @@ const Locale = {
       case 'GET libri':
         return this.dati.libri.slice().sort((a, b) => a.ordine - b.ordine || a.id - b.id).map(l => {
           const caps = this.capitoliDi(l.id);
-          return { ...l, capitoli: caps.length, caratteri: caps.reduce((s, c) => s + c.testo.length, 0) };
+          return { ...l, note: undefined, capitoli: caps.length, caratteri: caps.reduce((s, c) => s + c.testo.length, 0) };
         });
       case 'POST libri': {
         const l = this.nuovoLibro((corpo.titolo || '').trim(), (corpo.autore || '').trim());
         this.nuovoCapitolo(l.id, 'Capitolo 1');
         risposta = { ...l }; break;
       }
-      case 'GET libri/:id': return { ...this.libro(id) };
+      case 'GET libri/:id': { const l = this.libro(id); return { ...l, note: l.note || '' }; }
       case 'PUT libri/:id': {
         const l = this.libro(id);
         if (typeof corpo.titolo === 'string') l.titolo = corpo.titolo.trim();
         if (typeof corpo.autore === 'string') l.autore = corpo.autore.trim();
-        l.modificato = this.adesso();
+        if (typeof corpo.note === 'string') l.note = corpo.note;
+        if ('titolo' in corpo || 'autore' in corpo) l.modificato = this.adesso();
         risposta = { ...l }; break;
       }
       case 'DELETE libri/:id':
@@ -973,11 +1004,12 @@ const Locale = {
       case 'GET backup':
         return { app: 'ngtype', versione: 1, esportato: this.adesso(),
           libri: this.dati.libri.slice().sort((a, b) => a.ordine - b.ordine || a.id - b.id).map(l => ({
-            titolo: l.titolo, autore: l.autore, capitoli: this.capitoliDi(l.id).map(c => ({ titolo: c.titolo, testo: c.testo })) })) };
+            titolo: l.titolo, autore: l.autore, note: l.note || '', capitoli: this.capitoliDi(l.id).map(c => ({ titolo: c.titolo, testo: c.testo })) })) };
       case 'POST importa': {
         let n = 0;
         for (const lb of corpo.libri || []) {
           const l = this.nuovoLibro(String(lb.titolo || 'Libro importato'), String(lb.autore || ''));
+          l.note = String(lb.note || '');
           const caps = Array.isArray(lb.capitoli) && lb.capitoli.length ? lb.capitoli : [{ titolo: 'Capitolo 1', testo: '' }];
           let prec = null;
           for (const c of caps) { const nc = this.nuovoCapitolo(l.id, String(c.titolo || ''), prec); nc.testo = String(c.testo || ''); prec = nc.id; }
@@ -996,8 +1028,9 @@ const Locale = {
 const S = {
   imp: {}, libri: [], libro: null, capitoli: [], cap: null,
   sporco: { testo: false, titolo: false }, timer: null, salvataggio: Promise.resolve(),
+  note: { libro: null, sporche: false },
 };
-const elTesto = $('#testo'), elTitolo = $('#titoloCap'), elScrivania = $('#scrivania');
+const elTesto = $('#testo'), elTitolo = $('#titoloCap'), elScrivania = $('#scrivania'), elNote = $('#noteTesto');
 
 // ------------------------------------------------------------------ impostazioni
 const FONT = {
@@ -1023,6 +1056,11 @@ function applicaImpostazioni() {
   document.body.classList.toggle('pannello-aperto', aperto);
   $('#bCapitoli').classList.toggle('cur', aperto);
   $('#bCapitoli').setAttribute('aria-pressed', aperto);
+  const note = i.taccuino === '1';
+  document.body.classList.toggle('note-aperte', note);
+  $('#bNote').classList.toggle('cur', note);
+  $('#bNote').setAttribute('aria-pressed', note);
+  $('#taccuino').inert = !note;
   requestAnimationFrame(() => { adattaAltezza(); if (S.cap) aggiornaTestina(); });
 }
 async function salvaImp(cambi) {
@@ -1094,6 +1132,7 @@ const Suono = {
 // ------------------------------------------------------------------ elenco libri e capitoli
 function aggiornaBriciole() {
   const b = $('#briciole');
+  $('#noteLibro').textContent = S.libro ? (S.libro.titolo || 'Senza titolo') : '';
   if (!S.libro) { b.textContent = ''; return; }
   b.replaceChildren(S.libro.titolo || 'Senza titolo', S.cap ? ' / ' : '', S.cap ? h('b', { text: elTitolo.value || 'Senza titolo' }) : '');
 }
@@ -1132,9 +1171,17 @@ function disegnaCapitoli() {
 async function caricaLibri() { S.libri = await api('GET', 'libri'); }
 async function caricaCapitoli() { S.capitoli = await api('GET', `libri/${S.libro.id}/capitoli`); }
 
+async function caricaNote() {
+  const l = await api('GET', `libri/${S.libro.id}`);
+  S.note = { libro: S.libro.id, sporche: false };
+  elNote.value = l.note || '';
+  contaNote();
+  $('#noteStato').textContent = '';
+}
 async function apriLibro(id, capId) {
   await salvaOra();
   S.libro = S.libri.find(l => l.id === id) || S.libri[0];
+  await caricaNote();
   await caricaCapitoli();
   disegnaLibri();
   const cap = S.capitoli.find(c => c.id === capId) || S.capitoli[0];
@@ -1236,9 +1283,9 @@ async function modificaLibro() {
   if (v === 'elimina') {
     const parole = S.capitoli.reduce((s, c) => s + c.parole, 0);
     const ok = await conferma('Eliminare tutto il libro?',
-      `«${S.libro.titolo}»: ${S.capitoli.length} capitoli, ${numero(parole)} parole. Spariscono dal database; una copia resta nel backup di oggi.`, 'Elimina il libro', 'Annulla', true);
+      `«${S.libro.titolo}»: ${S.capitoli.length} capitoli, ${numero(parole)} parole e le note. Spariscono dal database; una copia resta nel backup di oggi.`, 'Elimina il libro', 'Annulla', true);
     if (!ok) return;
-    clearTimeout(S.timer); S.sporco = { testo: false, titolo: false };
+    clearTimeout(S.timer); S.sporco = { testo: false, titolo: false }; S.note.sporche = false;
     await api('DELETE', `libri/${S.libro.id}`);
     await caricaLibri();
     if (!S.libri.length) { await api('POST', 'libri', { titolo: 'Quaderno delle idee' }); await caricaLibri(); }
@@ -1259,9 +1306,26 @@ function segnaSporco(campo) {
   clearTimeout(S.timer);
   S.timer = setTimeout(salvaOra, 800);
 }
+async function salvaNote() {
+  if (!S.note.sporche || !S.note.libro) return;
+  const lid = S.note.libro, testo = elNote.value;
+  S.note.sporche = false;
+  try {
+    await api('PUT', `libri/${lid}`, { note: testo });
+    $('#noteStato').textContent = `salvate alle ${ora()}`;
+    if (!S.sporco.testo && !S.sporco.titolo) status(`Salvato alle ${ora()}`);
+  } catch (e) {
+    if (S.note.libro === lid) S.note.sporche = true;
+    $('#noteStato').textContent = 'non salvate';
+    status('Note non salvate: ' + e.message, 'errore');
+    toast('Note non salvate: ' + e.message, true);
+    clearTimeout(S.timer); S.timer = setTimeout(salvaOra, 5000);
+  }
+}
 function salvaOra() {
   clearTimeout(S.timer);
   S.salvataggio = S.salvataggio.then(async () => {
+    await salvaNote();
     if (!S.cap || (!S.sporco.testo && !S.sporco.titolo)) return;
     const corpo = {};
     if (S.sporco.testo) corpo.testo = elTesto.value;
@@ -1283,6 +1347,10 @@ function salvaOra() {
 }
 window.salvaOra = salvaOra;   // usato da Ngtype.app prima di chiudere
 window.addEventListener('pagehide', () => {
+  if (S.note.sporche && S.note.libro) {
+    if (MODO.portatile) { try { Locale.libro(S.note.libro).note = elNote.value; if (!S.cap || (!S.sporco.testo && !S.sporco.titolo)) Locale.scriviSubito(); } catch { /* niente */ } }
+    else fetch(`/api/libri/${S.note.libro}`, { method: 'PUT', keepalive: true, headers: { 'X-Ngtype': '1', 'Content-Type': 'application/json' }, body: JSON.stringify({ note: elNote.value }) });
+  }
   if (!S.cap || (!S.sporco.testo && !S.sporco.titolo)) return;
   if (MODO.portatile) {
     try {
@@ -1609,6 +1677,41 @@ async function apriEsporta() {
 }
 window.pdfFatto = (ok, msg) => toast(ok ? 'PDF salvato: ' + msg : 'PDF non creato: ' + msg, !ok);
 
+// ------------------------------------------------------------------ note del libro
+function contaNote() {
+  $('#noteConta').textContent = `${numero(contaParole(elNote.value))} parole`;
+}
+elNote.addEventListener('input', () => {
+  S.note.sporche = true;
+  $('#noteStato').textContent = '…';
+  contaNote();
+  clearTimeout(S.timer);
+  S.timer = setTimeout(salvaOra, 800);
+});
+elNote.addEventListener('keydown', e => {
+  if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); note(false); }
+});
+/** Apre o chiude il taccuino. Aprendolo ci va il cursore; chiudendolo si torna sul foglio. */
+function note(on = S.imp.taccuino !== '1') {
+  salvaImp({ taccuino: on ? '1' : '0' });
+  if (on) {
+    setTimeout(() => { elNote.focus({ preventScroll: true }); }, 30);
+  } else {
+    salvaOra();
+    if (S.cap) elTesto.focus({ preventScroll: true });
+  }
+}
+$('#bNote').addEventListener('click', () => note());
+$('#bNoteChiudi').addEventListener('click', () => note(false));
+$('#bNoteData').addEventListener('click', () => {
+  const oggi = new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' });
+  const v = elNote.value, a = elNote.selectionStart;
+  // una riga vuota prima della data, se serve
+  const prima = a === 0 || v.slice(0, a).endsWith('\n\n') ? '' : v[a - 1] === '\n' ? '\n' : '\n\n';
+  elNote.focus();
+  document.execCommand('insertText', false, `${prima}— ${oggi} —\n`);
+});
+
 // ------------------------------------------------------------------ modalità
 function concentrazione(on = !document.body.classList.contains('concentrazione')) {
   document.body.classList.toggle('concentrazione', on);
@@ -1650,6 +1753,7 @@ document.addEventListener('keydown', e => {
   else if (cmd && e.shiftKey && k === 'n') { e.preventDefault(); nuovoCapitolo().catch(err => toast(err.message, true)); }
   else if (cmd && e.shiftKey && k === 'f') { e.preventDefault(); concentrazione(); }
   else if (cmd && e.shiftKey && k === 'c') { e.preventDefault(); $('#bCapitoli').click(); }
+  else if (cmd && e.shiftKey && k === 'o') { e.preventDefault(); note(document.activeElement === elNote ? false : true); }
   else if (cmd && e.shiftKey && k === 'k') { e.preventDefault(); $('#bSuoni').click(); }
   else if (cmd && !e.shiftKey && k === 'l') { e.preventDefault(); $('#bLampada').click(); }
   else if (e.altKey && cmd && (e.key === 'ArrowUp' || e.key === 'ArrowDown')) {
@@ -1673,6 +1777,7 @@ document.addEventListener('keydown', e => {
     await caricaLibri();
     const lid = parseInt(imp.libro, 10);
     S.libro = S.libri.find(l => l.id === lid) || S.libri[0];
+    await caricaNote();
     await caricaCapitoli();
     disegnaLibri();
     const cid = parseInt(imp.capitolo, 10);

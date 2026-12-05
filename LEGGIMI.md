@@ -19,6 +19,9 @@ salva nel browser: esporta un backup ogni tanto. Si rigenera con `python3 crea-p
 - In alto il libro e il capitolo aperti. In basso a destra la pillola con le parole: passaci sopra per i dettagli (caratteri, libro, cartelle, ultimo salvataggio). Il pallino è verde quando è tutto salvato, crema mentre salva, rosso se c'è un problema.
 - **Libro**: apri il pannello dei capitoli (icona in alto o ⌘⇧C) e scegli dall'elenco. "+ Nuovo" crea un libro o un quaderno; "Modifica" cambia titolo e autore (o elimina il libro).
 - **Capitoli**: "+ Capitolo" ne aggiunge uno dopo quello aperto. Si riordinano con ↑ ↓ o trascinandoli; ✕ elimina.
+- **Note**: l'icona del blocco note (o ⌘⇧O) apre a destra il taccuino del libro, per le idee da usare più avanti.
+  Ogni libro ha le sue note; si salvano da sole, «+ Data» scrive la data di oggi, Esc torna al foglio.
+  Non finiscono nel PDF ma sono nel backup `.ngtype`.
 - Il titolo del capitolo si scrive direttamente sul foglio. Invio passa al testo.
 - Salva da solo mentre scrivi.
 - Se selezioni del testo, la pillola conta anche la selezione.
@@ -35,6 +38,7 @@ salva nel browser: esporta un backup ogni tanto. Si rigenera con `python3 crea-p
 | ⌘S | salva subito |
 | ⌘P | esporta PDF |
 | ⌘⇧C | apri / chiudi il pannello dei capitoli |
+| ⌘⇧O | apri / chiudi le note del libro (Esc torna al foglio) |
 | ⌘⇧N | nuovo capitolo |
 | ⌘⌥↑ / ⌘⌥↓ | capitolo precedente / successivo |
 | ⌘L | lampada (stanza buia, luce calda sul foglio) |
@@ -44,7 +48,7 @@ salva nel browser: esporta un backup ogni tanto. Si rigenera con `python3 crea-p
 | Tab | rientro |
 
 ## Dove finiscono i dati
-- `database/ngtype.db`: database SQLite, come KDP Book Creator (tabelle `libri`, `capitoli`, `impostazioni`).
+- `database/ngtype.db`: database SQLite, come KDP Book Creator (tabelle `libri` con le note, `capitoli`, `impostazioni`).
 - `database/backup/`: una copia al giorno, all'avvio; si tengono le ultime 20.
 - Menu **Ngtype → Mostra il database nel Finder** apre la cartella con il file selezionato.
 - **App copiata su un altro Mac**: se la cartella `database` di questo progetto lì non c'è, l'app usa

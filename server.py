@@ -38,6 +38,7 @@ IMPOSTAZIONI_BASE = {
     "lampada": "0",
     "scorrimento": "1",        # riga attiva al centro, come sul rullo
     "pannello": "1",           # pannello dei capitoli aperto
+    "taccuino": "0",           # pannello delle note del libro aperto
     "libro": "",
     "capitolo": "",
 }
@@ -87,7 +88,8 @@ def init_db():
             titolo TEXT NOT NULL DEFAULT '',
             autore TEXT NOT NULL DEFAULT '',
             ordine INTEGER NOT NULL DEFAULT 0,
-            creato TEXT, modificato TEXT);
+            creato TEXT, modificato TEXT,
+            note TEXT NOT NULL DEFAULT '');
         CREATE TABLE IF NOT EXISTS capitoli (
             id INTEGER PRIMARY KEY AUTOINCREMENT,
             libro_id INTEGER NOT NULL REFERENCES libri(id) ON DELETE CASCADE,
@@ -98,6 +100,9 @@ def init_db():
         CREATE INDEX IF NOT EXISTS capitoli_libro ON capitoli(libro_id, ordine);
         CREATE TABLE IF NOT EXISTS impostazioni (chiave TEXT PRIMARY KEY, valore TEXT);
     """)
+    # i database creati prima delle note non hanno la colonna: la aggiungo
+    if "note" not in [r[1] for r in c.execute("PRAGMA table_info(libri)")]:
+        c.execute("ALTER TABLE libri ADD COLUMN note TEXT NOT NULL DEFAULT ''")
     if c.execute("SELECT COUNT(*) FROM libri").fetchone()[0] == 0:
         t = adesso()
         cur = c.execute("INSERT INTO libri (titolo, ordine, creato, modificato) VALUES (?, 0, ?, ?)",
@@ -221,9 +226,9 @@ def api(metodo, parti, corpo):
 
     if parti == ["backup"] and metodo == "GET":
         return {"app": "ngtype", "versione": 1, "esportato": adesso(),
-                "libri": [{"titolo": l["titolo"], "autore": l["autore"],
+                "libri": [{"titolo": l["titolo"], "autore": l["autore"], "note": l["note"],
                            "capitoli": [{"titolo": c["titolo"], "testo": c["testo"]} for c in elenco_capitoli(l["id"], con_testo=True)]}
-                          for l in q("SELECT id, titolo, autore FROM libri ORDER BY ordine, id")]}
+                          for l in q("SELECT id, titolo, autore, note FROM libri ORDER BY ordine, id")]}
 
     if parti == ["importa"] and metodo == "POST":
         # i libri del backup si aggiungono come libri nuovi: niente viene sovrascritto
@@ -236,8 +241,9 @@ def api(metodo, parti, corpo):
                 continue
             t = adesso()
             ordine = q("SELECT COALESCE(MAX(ordine), -1) + 1 AS o FROM libri")[0]["o"]
-            lid = ex("INSERT INTO libri (titolo, autore, ordine, creato, modificato) VALUES (?, ?, ?, ?, ?)",
-                     (str(lb.get("titolo") or "Libro importato")[:300], str(lb.get("autore") or "")[:300], ordine, t, t))
+            lid = ex("INSERT INTO libri (titolo, autore, ordine, creato, modificato, note) VALUES (?, ?, ?, ?, ?, ?)",
+                     (str(lb.get("titolo") or "Libro importato")[:300], str(lb.get("autore") or "")[:300], ordine, t, t,
+                      str(lb.get("note") or "")))
             caps = [c for c in (lb.get("capitoli") or []) if isinstance(c, dict)] or [{"titolo": "Capitolo 1", "testo": ""}]
             for i, c in enumerate(caps):
                 ex("INSERT INTO capitoli (libro_id, ordine, titolo, testo, creato, modificato) VALUES (?, ?, ?, ?, ?, ?)",
@@ -268,6 +274,10 @@ def api(metodo, parti, corpo):
                     v = testo_campo(corpo, campo, 300)
                     if v is not None:
                         ex(f"UPDATE libri SET {campo} = ?, modificato = ? WHERE id = ?", (v.strip(), adesso(), lid))
+                # le note del libro: testo libero, senza tagli
+                v = testo_campo(corpo, "note", 5_000_000)
+                if v is not None:
+                    ex("UPDATE libri SET note = ? WHERE id = ?", (v, lid))
                 return libro_o_404(lid)
             if metodo == "DELETE":
                 libro_o_404(lid)

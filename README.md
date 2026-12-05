@@ -24,6 +24,8 @@ conteggi, impostazioni) sta in una barra sottile e compare quando serve.
 ## Funzionalità
 
 - **Libri e capitoli**: più libri o quaderni, capitoli da riordinare con le frecce o trascinandoli
+- **Note del libro**: un taccuino a destra del foglio per le idee da usare più avanti; resta chiuso finché non serve
+  e non finisce nel PDF
 - **Salvataggio automatico** in un database SQLite, con una copia di sicurezza al giorno (le ultime 20)
 - **Conteggi**: parole e caratteri del capitolo, del libro e della selezione, cartelle editoriali da 1.800 caratteri
 - **Effetto macchina da scrivere**: testina, lettere «battute», rullo che tiene la riga a metà schermo,
@@ -81,6 +83,7 @@ Senza costruire l'app puoi anche lanciare `python3 server.py`: Ngtype si apre ne
 | `⌘S` | salva subito |
 | `⌘P` | esporta PDF |
 | `⌘⇧C` | apri / chiudi il pannello dei capitoli |
+| `⌘⇧O` | apri / chiudi le note del libro (`Esc` per tornare al foglio) |
 | `⌘⇧N` | nuovo capitolo |
 | `⌘⌥↑` / `⌘⌥↓` | capitolo precedente / successivo |
 | `⌘L` | lampada |
